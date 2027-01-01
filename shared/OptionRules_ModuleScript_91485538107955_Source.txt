@@ -1,0 +1,463 @@
+-- Decompiled with Potassium's decompiler.
+
+local Balance = require(script.Parent.Balance);
+local GraphicsLevels = require(script.Parent.GraphicsLevels);
+local u1 = {
+    FLAGS = { "ignoreTrades", "ignorePMs", "cutscenes", "guide", "shake", "fade", "shouts", "arrows", "petHeal", "skillButtons", "fishAlerts", "roboAlerts" },
+    VOLUMES = { "musicVolume", "soundVolume" },
+    VOLUME_STEP = 10,
+    SWITCHES = table.freeze({
+        music = "musicVolume",
+        sound = "soundVolume"
+    }),
+    DEFAULTS = table.freeze({
+        musicVolume = 100,
+        soundVolume = 100,
+        ignoreTrades = false,
+        ignorePMs = false,
+        cutscenes = true,
+        guide = true,
+        shake = true,
+        fade = false,
+        shouts = true,
+        arrows = false,
+        petHeal = true,
+        skillButtons = false,
+        fishAlerts = true,
+        roboAlerts = true,
+        hudScale = 100,
+        zoom = 100,
+        touchOpacity = 100,
+        touchSize = 100
+    }),
+    DROPPED = table.freeze({
+        quality = true,
+        controllerOn = true,
+        pad = true,
+        fps = true,
+        chatPlace = true
+    }),
+    TOUCH_NAMES = table.freeze({
+        mobileAttack_btn = true,
+        mobileJump_btn = true,
+        mobileBlock_btn = true,
+        mobileLoot_btn = true,
+        mobileChopFish_btn = true,
+        mobileUnleash_btn = true,
+        mobileCharge_btn = true,
+        mobileHeal_btn = true,
+        mobileGuildHeal_btn = true,
+        mobileGuildRage_btn = true,
+        mobileMeal_btn = true,
+        mobilePetMeal_btn = true,
+        mobileAnalog_btn = true,
+        mobileSkillUp_btn = true,
+        mobileSkillSide_btn = true,
+        mobileSkillDown_btn = true
+    })
+};
+local table_clone_ret = table.clone(u1.TOUCH_NAMES);
+table_clone_ret.mobileAttack_btn = nil;
+table_clone_ret.mobileJump_btn = nil;
+table_clone_ret.mobileAnalog_btn = nil;
+u1.TOUCH_HIDES = table.freeze(table_clone_ret);
+u1.OPACITY = table.freeze({
+    least = 20,
+    most = 100,
+    step = 10
+});
+u1.TOUCH_SIZE = table.freeze({
+    least = 70,
+    most = 130,
+    step = 10
+});
+u1.ZOOM = table.freeze({
+    least = 60,
+    most = 100,
+    step = 10
+});
+u1.PAD = table.freeze({ { "attack", "ButtonX" }, { "up", "ButtonA" }, { "pickUp", "ButtonB" }, { "upAttack", "ButtonY" }, { "dash", "ButtonR1" }, { "downAttack", "ButtonR2" }, { "block", "ButtonL1" }, { "tool", "ButtonL2" }, { "charge", "DPadDown" }, { "shortcut", "DPadUp" }, { "petShortcut", "DPadRight" }, { "heal", "DPadLeft" }, { "guildHeal", "Thumbstick2Up" }, { "guildRage", "ButtonR3" }, { "giveEnergy", "Thumbstick2Right" }, { "control", "Thumbstick2Left" }, { "callPets", "ButtonL3" }, { "trick", "Thumbstick2Down" } });
+local u2 = {};
+local u3 = {};
+
+for _, v in u1.PAD do
+    local v4 = v[2];
+    u2[v[1]] = true;
+    u3[v4] = true;
+end;
+
+function u1.padButton(p5) -- Line: 75
+    -- upvalues: u3 (copy)
+    return u3[p5] == true;
+end;
+
+function u1.padTable(p6) -- Line: 79
+    -- upvalues: u1 (copy), u2 (copy), u3 (copy)
+    local v7 = {};
+
+    for _, v in u1.PAD do
+        v7[v[1]] = v[2];
+    end;
+
+    for i, v in type(p6) ~= "table" and {} or p6 do
+        if u2[i] and u3[v] then
+            v7[i] = v;
+        end;
+    end;
+
+    return v7;
+end;
+
+function u1.padSwap(p8: table, p9: string, p10: string) -- Line: 92
+    -- upvalues: u3 (copy)
+    local v11 = p8[p9];
+
+    if not (v11 and u3[p10]) then
+        return;
+    end;
+
+    for i, v in p8 do
+        if v == p10 then
+            p8[i] = v11;
+        end;
+    end;
+
+    p8[p9] = p10;
+end;
+
+local function share(p12) -- Line: 107
+    local v13;
+
+    if type(p12) == "number" and (p12 == p12 and p12 >= 0) then
+        v13 = p12 <= 1;
+    else
+        v13 = false;
+    end;
+
+    return v13;
+end;
+
+local u14 = {
+    padKeys = true,
+    master = true,
+    touchPlaces = true,
+    touchHidden = true,
+    touchOpacity = true,
+    touchSize = true,
+    hudScale = true,
+    zoom = true,
+    title = true
+};
+
+for _, v in { u1.FLAGS, u1.VOLUMES } do
+    for _, v2 in v do
+        u14[v2] = true;
+    end;
+end;
+
+for i in u1.SWITCHES do
+    u14[i] = true;
+end;
+
+function u1.volume(p15) -- Line: 120
+    -- upvalues: u1 (copy)
+    local v16;
+
+    if type(p15) == "number" and (p15 >= 0 and p15 <= 100) then
+        v16 = p15 % u1.VOLUME_STEP == 0;
+    else
+        v16 = false;
+    end;
+
+    return v16;
+end;
+
+local function stepOf(p17, p18) -- Line: 125
+    local v19;
+
+    if type(p18) == "number" and (p17.least <= p18 and p18 <= p17.most) then
+        v19 = p18 % p17.step == 0;
+    else
+        v19 = false;
+    end;
+
+    return v19;
+end;
+
+function u1.opacity(p20) -- Line: 128
+    -- upvalues: u1 (copy)
+    local OPACITY = u1.OPACITY;
+    local v21;
+
+    if type(p20) == "number" and (OPACITY.least <= p20 and p20 <= OPACITY.most) then
+        v21 = p20 % OPACITY.step == 0;
+    else
+        v21 = false;
+    end;
+
+    return v21;
+end;
+
+function u1.touchSize(p22) -- Line: 131
+    -- upvalues: u1 (copy)
+    local TOUCH_SIZE = u1.TOUCH_SIZE;
+    local v23;
+
+    if type(p22) == "number" and (TOUCH_SIZE.least <= p22 and p22 <= TOUCH_SIZE.most) then
+        v23 = p22 % TOUCH_SIZE.step == 0;
+    else
+        v23 = false;
+    end;
+
+    return v23;
+end;
+
+function u1.zoom(p24) -- Line: 134
+    -- upvalues: u1 (copy)
+    local ZOOM = u1.ZOOM;
+    local v25;
+
+    if type(p24) == "number" and (ZOOM.least <= p24 and p24 <= ZOOM.most) then
+        v25 = p24 % ZOOM.step == 0;
+    else
+        v25 = false;
+    end;
+
+    return v25;
+end;
+
+function u1.clean(p26) -- Line: 141
+    -- upvalues: u14 (copy), u1 (copy), Balance (copy), GraphicsLevels (copy), u2 (copy), u3 (copy)
+    if type(p26) ~= "table" then
+        return nil;
+    end;
+
+    local v27 = {};
+
+    for i in p26 do
+        if type(i) ~= "string" or not (u14[i] or u1.DROPPED[i]) then
+            return nil;
+        end;
+    end;
+
+    for _, v in u1.FLAGS do
+        local v28 = p26[v];
+
+        if v28 ~= nil then
+            if type(v28) ~= "boolean" then
+                return nil;
+            end;
+
+            v27[v] = v28;
+        end;
+    end;
+
+    for _, v in u1.VOLUMES do
+        local v29 = p26[v];
+
+        if v29 ~= nil then
+            if not u1.volume(v29) then
+                return nil;
+            end;
+
+            v27[v] = v29;
+        end;
+    end;
+
+    for i, v in u1.SWITCHES do
+        local v30 = p26[i];
+
+        if v30 ~= nil then
+            if type(v30) ~= "boolean" then
+                return nil;
+            end;
+
+            if v30 == false and v27[v] == nil then
+                v27[v] = 0;
+            end;
+        end;
+    end;
+
+    if p26.title ~= nil then
+        if p26.title ~= "none" and not Balance.titleWords(p26.title) then
+            return nil;
+        end;
+
+        v27.title = p26.title;
+    end;
+
+    if p26.hudScale ~= nil then
+        if type(p26.hudScale) ~= "number" or GraphicsLevels.hudSize(p26.hudScale) ~= p26.hudScale then
+            return nil;
+        end;
+
+        v27.hudScale = p26.hudScale;
+    end;
+
+    if p26.zoom ~= nil then
+        if not u1.zoom(p26.zoom) then
+            return nil;
+        end;
+
+        v27.zoom = p26.zoom;
+    end;
+
+    if p26.touchOpacity ~= nil then
+        if not u1.opacity(p26.touchOpacity) then
+            return nil;
+        end;
+
+        v27.touchOpacity = p26.touchOpacity;
+    end;
+
+    if p26.touchSize ~= nil then
+        if not u1.touchSize(p26.touchSize) then
+            return nil;
+        end;
+
+        v27.touchSize = p26.touchSize;
+    end;
+
+    if p26.master ~= nil then
+        local master = p26.master;
+
+        if type(master) ~= "table" or master.hidden ~= nil and type(master.hidden) ~= "boolean" or master.x == nil ~= (master.y == nil) then
+            return nil;
+        end;
+
+        if master.x ~= nil then
+            local x = master.x;
+            local v31;
+
+            if type(x) == "number" and (x == x and x >= 0) then
+                v31 = x <= 1;
+            else
+                v31 = false;
+            end;
+
+            if not v31 then
+                return nil;
+            end;
+
+            local y = master.y;
+            local v32;
+
+            if type(y) == "number" and (y == y and y >= 0) then
+                v32 = y <= 1;
+            else
+                v32 = false;
+            end;
+
+            if not v32 then
+                return nil;
+            end;
+        end;
+
+        v27.master = {
+            x = master.x,
+            y = master.y,
+            hidden = master.hidden and true or nil
+        };
+    end;
+
+    if p26.padKeys ~= nil then
+        if type(p26.padKeys) ~= "table" then
+            return nil;
+        end;
+
+        local v33 = {};
+
+        for i, v in p26.padKeys do
+            if not (u2[i] and u3[v]) then
+                return nil;
+            end;
+
+            v33[i] = v;
+        end;
+
+        v27.padKeys = v33;
+    end;
+
+    if p26.touchPlaces ~= nil then
+        if type(p26.touchPlaces) ~= "table" then
+            return nil;
+        end;
+
+        local v34 = {};
+
+        for i, v in p26.touchPlaces do
+            if type(i) ~= "string" or not (u1.TOUCH_NAMES[i] and (type(v) == "table" and #v == 2)) then
+                return nil;
+            end;
+
+            local v35 = v[1];
+            local v36;
+
+            if type(v35) == "number" and (v35 == v35 and v35 >= 0) then
+                v36 = v35 <= 1;
+            else
+                v36 = false;
+            end;
+
+            if not v36 then
+                return nil;
+            end;
+
+            local v37 = v[2];
+            local v38;
+
+            if type(v37) == "number" and (v37 == v37 and v37 >= 0) then
+                v38 = v37 <= 1;
+            else
+                v38 = false;
+            end;
+
+            if not v38 then
+                return nil;
+            end;
+
+            v34[i] = { v[1], v[2] };
+        end;
+
+        v27.touchPlaces = v34;
+    end;
+
+    if p26.touchHidden ~= nil then
+        if type(p26.touchHidden) ~= "table" then
+            return nil;
+        end;
+
+        local v39 = {};
+
+        for i, v in p26.touchHidden do
+            if not u1.TOUCH_HIDES[i] or v ~= true then
+                return nil;
+            end;
+
+            v39[i] = true;
+        end;
+
+        v27.touchHidden = v39;
+    end;
+
+    return v27;
+end;
+
+function u1.get(p40: table?, p41: string) -- Line: 261
+    -- upvalues: u1 (copy)
+    if p40 then
+        p40 = p40[p41];
+    end;
+
+    if p40 == nil then
+        return u1.DEFAULTS[p41];
+    end;
+
+    return p40;
+end;
+
+function u1.deliverWhisper(p42: number?, p43: number?, p44: boolean, p45: boolean?) -- Line: 272
+    return (p42 == nil or (p43 == nil or p42 == p43)) and true or (not p44 and true or p45 == true);
+end;
+
+return u1;

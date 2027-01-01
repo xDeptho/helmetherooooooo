@@ -1,0 +1,202 @@
+-- Decompiled with Potassium's decompiler.
+
+local NewGear = require(script.Parent:WaitForChild("NewGear"));
+local Balance = require(script.Parent:WaitForChild("Balance"));
+local u1 = {
+    FROM = 148,
+    FULL_FROM = 0.15,
+    ANCIENT_SECONDS = 300,
+    SET_PERCENT = 25,
+    OWN_CLASS = 0.5,
+    RARE = 0.25,
+    ORDER = { "ancient", "enraged", "golden" },
+    KINDS = {
+        golden = {
+            percent = 1.5,
+            health = 1.5,
+            power = 1,
+            xp = 1,
+            coins = 3,
+            size = 1
+        },
+        enraged = {
+            percent = 1,
+            health = 2,
+            power = 1.2,
+            xp = 2,
+            coins = 1,
+            size = 1.1
+        },
+        ancient = {
+            percent = 0.2,
+            health = 3,
+            power = 1.25,
+            xp = 3,
+            coins = 2,
+            size = 1.25
+        }
+    },
+    LOOKS = {
+        golden = {
+            light = 0.8,
+            glints = 9,
+            tint = Color3.fromRGB(255, 214, 92),
+            glow = Color3.fromRGB(255, 206, 62)
+        },
+        enraged = {
+            light = 0.5,
+            tint = Color3.fromRGB(255, 118, 104),
+            glow = Color3.fromRGB(255, 52, 36)
+        },
+        ancient = {
+            light = 0.78,
+            crown = true,
+            tint = Color3.fromRGB(142, 126, 158),
+            glow = Color3.fromRGB(255, 190, 48)
+        }
+    }
+};
+
+function u1.comes(p2: string) -- Line: 37
+    -- upvalues: Balance (copy), u1 (copy)
+    local v3 = Balance.monster[p2];
+    local v4;
+
+    if v3 == nil or v3.level < u1.FROM then
+        v4 = false;
+    else
+        v4 = not Balance.BOSSES[p2];
+    end;
+
+    return v4;
+end;
+
+function u1.words(p5: string) -- Line: 43
+    -- upvalues: u1 (copy)
+    local v6 = u1.KINDS[p5];
+    local v7 = {};
+
+    for _, v in {
+        { v6.health, "health" },
+        { v6.power, "power" },
+        { v6.xp, "XP" },
+        { v6.coins, "coins" }
+    } do
+        if v[1] ~= 1 then
+            table.insert(v7, ("%gx %s"):format(v[1], v[2]));
+        end;
+    end;
+
+    return table.concat(v7, ", ");
+end;
+
+function u1.pick(p8: number, p9: function) -- Line: 54
+    -- upvalues: u1 (copy)
+    local v10 = p8 * 100;
+
+    for _, v in u1.ORDER do
+        local v11 = u1.KINDS[v];
+
+        if v10 < v11.percent then
+            if p9(v) then
+                return nil;
+            end;
+
+            return v;
+        end;
+
+        v10 = v10 - v11.percent;
+    end;
+
+    return nil;
+end;
+
+function u1.stats(p12: any, p13: string) -- Line: 67
+    -- upvalues: u1 (copy)
+    local v14 = u1.KINDS[p13];
+    local table_clone_ret = table.clone(p12);
+    table_clone_ret.health = math.floor((p12.health or 1) * v14.health + 0.5);
+    table_clone_ret.power = math.floor((p12.power or 0) * v14.power + 0.5);
+    table_clone_ret.xp = math.floor((p12.xp or 0) * v14.xp + 0.5);
+    table_clone_ret.worth = math.floor((p12.worth or 0) * v14.coins + 0.5);
+
+    return table_clone_ret;
+end;
+
+function u1.size(p15: string?) -- Line: 77
+    -- upvalues: u1 (copy)
+    local v16;
+
+    if p15 then
+        v16 = u1.KINDS[p15];
+    else
+        v16 = nil;
+    end;
+
+    return not v16 and 1 or v16.size;
+end;
+
+function u1.rareOf(p17: table, p18: function, p19: number) -- Line: 84
+    -- upvalues: u1 (copy)
+    local v20 = {};
+    local v21 = 0;
+    local v22 = nil;
+
+    for _, v in p17 do
+        if p18(v.item) then
+            if v.percent <= u1.RARE then
+                table.insert(v20, v);
+                v21 = v21 + v.percent;
+            end;
+
+            if not v22 or v.percent < v22.percent then
+                v22 = v;
+            end;
+        end;
+    end;
+
+    local v23 = p19 * v21;
+
+    for _, v in v20 do
+        if v23 < v.percent then
+            return v.item;
+        end;
+
+        v23 = v23 - v.percent;
+    end;
+
+    if #v20 > 0 then
+        return v20[#v20].item;
+    end;
+
+    if v22 then
+        return v22.item;
+    end;
+
+    return nil;
+end;
+
+local u24 = {};
+
+for _, v in { "warrior", "archer", "mage", "cowboy" } do
+    for _, v2 in NewGear.SETS[v] do
+        table.insert(u24, v2);
+    end;
+end;
+
+function u1.setPiece(p25: string?, p26: number, p27: number) -- Line: 114
+    -- upvalues: u1 (copy), NewGear (copy), u24 (copy)
+    local v28;
+
+    if p26 < u1.OWN_CLASS and p25 then
+        v28 = NewGear.SETS[p25] or u24;
+    else
+        v28 = u24;
+    end;
+
+    local v29 = math.floor(p27 * #v28) + 1;
+
+    return v28[math.min(#v28, v29)];
+end;
+
+return u1;

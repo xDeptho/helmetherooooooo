@@ -1,0 +1,120 @@
+-- Decompiled with Potassium's decompiler.
+
+local u1 = {
+    NOW = 8,
+    LIST = {
+        {
+            lines = {
+                { "The desert", "Six new lands behind the Drowning Pool, for level 240 and up, with a town of their own: Drybone." },
+                { "A door with a puzzle", "The way to the boss of the desert is shut. Painted rocks show which stones open it, and everybody has an order of their own." },
+                { "Wormungus", "A new boss under the sand. It drops what the smiths of Drybone need for their best gear." },
+                { "Gear for every class", "Sandy and Rusty in Drybone make the cactusk and the wormungus set, with blades, wands, staffs, bows and guns." },
+                { "Four new missions", "Cactus Carl, Deputy Dale, Chef Clementine and Grandpa Gus need your help in the desert." },
+                { "You can chop a cactus", "The trees of the desert are cactuses. Their wood goes into the weapons of Drybone." },
+                { "Umbra, drawn anew", "Its monsters, houses and trees fit in with the other lands now. There are blocks and ledges to climb, and a wall at both ends." },
+                { "You bounce off walls again", "Jump at a wall and jump again: you bounce off it. Keep holding toward the wall and you climb it." },
+                { "Hold to pick up", "Hold {pickUp} and you pick up all that lies around you, the best of it first.", "Hold LOOT and you pick up all that lies around you, the best of it first." },
+                { "Your pole comes by itself", "Hold {tool} at the water and your fishing pole comes out of the bag. {attack} brings your weapon back.", "Hold CHOP & FISH at the water and your fishing pole comes out of the bag. ATTACK brings your weapon back." },
+                { "Your part of a boss", "If you are down when a boss falls, your part of its loot still goes into your bag." },
+                { "Your food, counted", "Choose a food for the {shortcut} key in ITEMS, and how many are left stands under your money.", "The HEAL button with your food on it shows how many are left." },
+                { "Solar wings, drawn anew", "They are real wings of sun fire now, with a small black moon in each, and fold as the other wings do." },
+                { "Keys on your mouse", "The right, middle and side button of a mouse can be keys too. Choose them in OPTIONS, KEYS." },
+                { "Super jump on a phone", "Hold JUMP and press ATTACK while you sprint. With the skill buttons on (OPTIONS) one press is enough." }
+            }
+        },
+        {
+            day = "Jan 1",
+            lines = { { "Happy New Year!", "Bouncing mushrooms drop a party hat from December 31 to January 3. It is a rare one." }, { "Double tickets for a day", "When a ticket sale is on, every pack in the PAYVAULT has twice the tickets in it. A golden sign shows how long it lasts." }, { "New clothes, same idea", "The eclipse, ember, venomfang and tusker sets and their higher forms are drawn anew. They fit in with the old gear now." }, { "Boots that fit", "The newer boots are redrawn, as small and plain as the old ones." }, { "Pets in the Hall of Fame", "The three highest pets and the top supporters stand there. Press on anyone to see more of them." }, { "Emotes on a key", "Press {emotes} for your emotes, then a number. You can change the key in OPTIONS.", "EMOTES is in the menu as before." }, { "A clearer PAYVAULT", "What your guild already has says so, and a net or a chainsaw can be bought again once it breaks." } }
+        },
+        {
+            day = "Dec 31",
+            lines = { { "The Hall of Fame is back", "Its building stands in Mushroom Alley. The best players and guilds are on its walls, three of them in gold." }, { "Hits without a delay", "Your shots leave the moment you press, and your hits no longer come late after a slow moment." }, { "The shotgun never falls silent", "Its skill stopped after many shots until you did a normal attack. It always fires now." }, { "Know your enemy", "HERO-PEDIA counts how many of each monster you beat. Right-click a golden, enraged or ancient one to see its strength.", "HERO-PEDIA counts how many of each monster you beat. Hold your finger on a golden, enraged or ancient one to see its strength." } }
+        },
+        {
+            day = "Dec 31",
+            lines = {
+                { "Vote in the game", "When there is a vote, you find it under MISSIONS. Each account has one vote. Have your say!" },
+                { "Skill buttons on phones", "Turn them on in OPTIONS: your up, forward and down skill with one press each." },
+                { "Hide buttons on phones", "OPTIONS, then TOUCH CONTROLS: tap a button to hide it, tap it again to bring it back." },
+                { "Tougher strong monsters", "From the magmagon on they last longer and teach you more. The coins of each are the same." },
+                { "Skills that always answer", "Your skill keys work while you are attacking, too. The shotgun no longer needs you to stop shooting first." },
+                { "Six green spawn balls", "Up to 6 of them can lie in an area now. It was 4. Two still have to lie a screen apart." },
+                { "Find gear for your class", "HERO-PEDIA, then FIND ITEMS: new buttons show only weapons, only pets or only what a mage wears." },
+                { "See behind rocks and bushes", "A rock, a bush or a ruin turns see-through when you or your loot is behind it." },
+                { "A way up in Bullopede Lair", "Rafts lead up to the island with the willows now. You do not need a jet pack for it any more." },
+                { "Ask another guild", "You can still ask 5 guilds at a time. Ask one more and your oldest request is taken back." }
+            }
+        },
+        {
+            day = "Dec 31",
+            lines = { { "A new name: Helmet Legends", "Same game, new name. Your heroes, gear, pets, guild and friends are all still here." } }
+        },
+        {
+            day = "Dec 31",
+            lines = { { "Sharper heroes, gear and pets", "Every hero, helmet, armor, weapon and pet is drawn anew by hand. They look the same as always, only sharp." }, { "A CHARGE button on phones", "Hold {charge} to charge your energy. You are told when it is full.", "Tap CHARGE and stand still. You are told when your energy is full. Then tap UNLEASH." }, { "What more energy costs", "The energy window shows the price over every +." }, { "Fishing gives energy", "The fish bar in the energy window did nothing so far. What you catch counts now." }, { "No more empty unleash", "Without any charge it only tells you so. You do not have to wait five minutes for nothing." }, { "A new level heals your pets", "A pet that levels up has all of its health again, just as you do." } }
+        },
+        {
+            day = "Dec 30",
+            lines = { { "Jimmy\'s graffiti", "His drawings are on the walls again. Find both of them to solve his puzzle." }, { "Four new hairstyles", "Pink waves, a braid, twin tails and long silver hair. PAYVAULT, then CHANGE HAIR." }, { "All of your XP for your pets", "The XP split in the PAYVAULT can give them 100% now. If you have the split, you have this too." }, { "Fireflies off", "If you have the double drop rate, you can take its fireflies off in the PAYVAULT. Your drops stay doubled." }, { "Every price can be read", "The claw\'s text was too long for its box, so its price was missing." } }
+        },
+        {
+            day = "Dec 30",
+            lines = {
+                { "Vending machines on every server", "Yours stands on all servers now and keeps selling while you are away." },
+                { "Codes", "Got a code? Type it in under MISSIONS, right below this page\'s row." },
+                { "The strongest of each class", "LEADERS shows who has the most power, range, magic and artillery. Number 1 has a title." },
+                { "Room for more guild members", "The PAYVAULT has room for 10 more members, twice for each guild. Every member can buy it for the guild." },
+                { "Who of your guild is here?", "Press the blue sign that counts your guild mates. It shows who they are and how long they are with you." },
+                { "The best guilds", "LEADERS has a list of guilds now. Press one to see its leader and what it says about itself." },
+                { "Deny all", "Leaders and co-leaders can turn down everybody who asks to join with one button." },
+                { "No more safe corners", "Monsters reach you at the end of a land too, and a strong one does not stop for a hit it hardly feels." },
+                { "Zoom out", "OPTIONS has a new row, zoom. You see more of the land around you." },
+                { "Your class is what your points make it", "LEADERS, cards and class bonuses go by where your points are, not by the class you picked at the start." },
+                { "One key for all your pets", "{callPets} calls them. Hold it and they go home.", "ACTIVATE ALL and WITHDRAW ALL in the PETS window. On a keyboard one key does it now." },
+                { "Keep all your XP", "The XP split in the PAYVAULT can give your pets 0% now. If you have the split, you have this too." },
+                { "Boots for pets", "Every boot says what it does on a pet, in the shop and in your bag." },
+                { "Food for high levels", "Food gives more MP the higher your level is. Fish still heal the most health." },
+                { "Wings that beat", "All wings move now, and solar wings leave a trail of fire." },
+                { "Friends on private servers", "SOCIAL shows it. JOIN takes you there once your friend has let you in before." },
+                { "Lunaticks drop other things", "The best of Ricardo\'s shop. The phantom staff and the phantom wand fall from Eclipsus now." },
+                { "New legs for the lunatick", "The spider of Umbra is drawn anew. Its legs have knees and claws now." },
+                { "Green spawn balls", "Two of them have to lie a screen apart." }
+            }
+        },
+        {
+            day = "Dec 30",
+            lines = { { "Capybaras", "A new pet for coins, from Markus in Petropolis. It grows twice, and then you can ride it." }, { "Stronger swords", "A swing hits up to three monsters, and from level 90 on a sword does more, up to 30%." }, { "A cheaper shotgun", "A shot takes 15 MP. It was 85." }, { "Books by the hundred", "Hold the button to read or buy up to 100 at a time." }, { "Two kinds of bullhorn", "A quick shout for 1 bullhorn, or a long one of 30 seconds for 2." }, { "Bosses alone", "If nobody else is there, your hits on a boss count for more." }, { "All pets at once", "ACTIVATE ALL and WITHDRAW ALL in the PETS window." }, { "Lists for each class", "LEADERS shows the highest warriors, archers, mages and cowboys." }, { "Bridges without cracks", "You and your loot do not fall through any more. What falls off the land comes back." }, { "Sharper and louder", "Trees, fish, auras and blasts are drawn sharper, and all songs play equally loud." } }
+        },
+        {
+            day = "Dec 29",
+            lines = { { "Umbra", "Six new lands for the highest levels, and a boss of their own: Eclipsus." }, { "Golden, enraged and ancient monsters", "Now and then a monster is special. It is stronger and drops more." }, { "Vending machines", "Sell your things in the Mushroom Trading District while you do something else. They are in the PAYVAULT." }, { "Trading servers", "For everybody who wants to trade. MAP, CHOOSE SERVER, TRADING." }, { "Guild flags", "A flag for your guild, from the PAYVAULT." } }
+        }
+    }
+};
+
+function u1.rows() -- Line: 121
+    -- upvalues: u1 (copy)
+    local v2 = {};
+
+    for _, v in u1.LIST do
+        local v3 = v;
+
+        for _, v4 in v.lines do
+            table.insert(v2, {
+                head = v4[1],
+                text = v4[2],
+                touch = v4[3],
+                when = v3.day or "new"
+            });
+        end;
+    end;
+
+    return v2;
+end;
+
+function u1.fresh(p4) -- Line: 132
+    -- upvalues: u1 (copy)
+    return (tonumber(p4) or 0) < u1.NOW;
+end;
+
+return u1;

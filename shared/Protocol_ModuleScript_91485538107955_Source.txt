@@ -1,0 +1,393 @@
+-- Decompiled with Potassium's decompiler.
+
+local u1 = {};
+local u2 = {};
+
+for i in require(script.Parent.Gen.Clips) do
+    table.insert(u1, i);
+end;
+
+table.sort(u1);
+local u3 = {};
+
+for i, v in u1 do
+    u3[v] = i;
+end;
+
+u2.LABELS = u1;
+u2.LABEL_INDEX = u3;
+u2.INPUT_REDUNDANCY = 4;
+u2.MAX_HEROES = 40;
+u2.PACKET = 860;
+u2.EVERYONE = 4294967295;
+u2.MAX_ENEMIES = 80;
+
+function u2.encodeInput(p4: number, p5: table) -- Line: 32
+    local v6 = #p5;
+    local buffer_create_ret = buffer.create(v6 * 3 + 5);
+    buffer.writeu32(buffer_create_ret, 0, p4);
+    buffer.writeu8(buffer_create_ret, 4, v6);
+
+    for i = 1, v6 do
+        local v7 = (i - 1) * 3 + 5;
+        buffer.writeu16(buffer_create_ret, v7, p5[i] % 65536);
+        buffer.writeu8(buffer_create_ret, v7 + 2, p5[i] // 65536);
+        local _ = i;
+    end;
+
+    return buffer_create_ret;
+end;
+
+function u2.decodeInput(p8) -- Line: 45
+    if typeof(p8) ~= "buffer" then
+        return nil, nil;
+    end;
+
+    local buffer_len_ret = buffer.len(p8);
+
+    if buffer_len_ret < 5 or buffer_len_ret > 53 then
+        return nil, nil;
+    end;
+
+    local buffer_readu32_ret = buffer.readu32(p8, 0);
+    local buffer_readu8_ret = buffer.readu8(p8, 4);
+
+    if buffer_readu8_ret < 1 or (buffer_readu8_ret > 16 or buffer_len_ret ~= buffer_readu8_ret * 3 + 5) then
+        return nil, nil;
+    end;
+
+    local table_create_ret = table.create(buffer_readu8_ret);
+
+    for i = 1, buffer_readu8_ret do
+        local v9 = (i - 1) * 3 + 5;
+        table_create_ret[i] = buffer.readu16(p8, v9) + buffer.readu8(p8, v9 + 2) * 65536;
+        local _ = i;
+    end;
+
+    return buffer_readu32_ret, table_create_ret;
+end;
+
+function u2.encodeState(p10: number, p11: number, p12: table, p13: table) -- Line: 76
+    -- upvalues: u2 (copy), u3 (copy)
+    local math_min_ret = math.min(#p12, u2.MAX_HEROES);
+    local math_min_ret2 = math.min(#p13, u2.MAX_ENEMIES);
+    local buffer_create_ret = buffer.create(math_min_ret * 40 + 10 + math_min_ret2 * 16);
+    buffer.writeu32(buffer_create_ret, 0, p10);
+    buffer.writeu32(buffer_create_ret, 4, p11);
+    buffer.writeu8(buffer_create_ret, 8, math_min_ret);
+    buffer.writeu8(buffer_create_ret, 9, math_min_ret2);
+    local v14 = 10;
+
+    for i = 1, math_min_ret do
+        local v15 = p12[i];
+        local go = v15.go;
+        buffer.writeu16(buffer_create_ret, v14, v15.id);
+        buffer.writef32(buffer_create_ret, v14 + 2, go.x);
+        buffer.writef32(buffer_create_ret, v14 + 6, go.y);
+        buffer.writef32(buffer_create_ret, v14 + 10, go.velX);
+        buffer.writef32(buffer_create_ret, v14 + 14, go.velY);
+        buffer.writeu8(buffer_create_ret, v14 + 18, u3[v15.anim.label] or 0);
+        local math_clamp_ret = math.clamp(v15.anim.frame, 0, 65535);
+        buffer.writeu16(buffer_create_ret, v14 + 19, math_clamp_ret);
+        buffer.writeu8(buffer_create_ret, v14 + 21, (go.onGround and 1 or 0) + (v15.anim.playing and 2 or 0) + (v15.dead and 4 or 0) + ((v15.hurtFlash or 0) > 0 and 8 or 0) + (go.onWallFlag and 16 or 0) + (go.prevFrameOnWall and 32 or 0) + (go.inWater and 64 or 0) + (v15.guard and 128 or 0));
+        buffer.writei8(buffer_create_ret, v14 + 22, v15.scaleX);
+        buffer.writei8(buffer_create_ret, v14 + 23, v15.moveDir);
+        local math_clamp_ret2 = math.clamp(go.jumps, 0, 63);
+        buffer.writeu8(buffer_create_ret, v14 + 24, math_clamp_ret2 + (go.pipe == 1 and 64 or (go.pipe == -1 and 128 or 0)));
+        buffer.writef32(buffer_create_ret, v14 + 25, go.accelDownMultiplier);
+        local math_clamp_ret3 = math.clamp(v15.attackCounter, 0, 65535);
+        buffer.writeu16(buffer_create_ret, v14 + 29, math_clamp_ret3);
+        local math_clamp_ret4 = math.clamp(go.dropThroughCounter, 0, 65535);
+        buffer.writeu16(buffer_create_ret, v14 + 31, math_clamp_ret4);
+        local math_clamp_ret5 = math.clamp(go.onWallCounter, 0, 65535);
+        buffer.writeu16(buffer_create_ret, v14 + 33, math_clamp_ret5);
+        buffer.writeu32(buffer_create_ret, v14 + 35, go.counter);
+        v14 = v14 + 40;
+        local _ = i;
+    end;
+
+    for i = 1, math_min_ret2 do
+        local v16 = p13[i];
+        local go = v16.go;
+        buffer.writeu16(buffer_create_ret, v14, v16.id);
+        buffer.writef32(buffer_create_ret, v14 + 2, go.x);
+        buffer.writef32(buffer_create_ret, v14 + 6, go.y);
+        buffer.writei8(buffer_create_ret, v14 + 10, v16.scaleX < 0 and -1 or 1);
+        local keys = v16.keys;
+        local v17;
+
+        if keys == nil then
+            v17 = false;
+        else
+            v17 = keys.left or keys.right;
+        end;
+
+        buffer.writeu8(buffer_create_ret, v14 + 11, (go.onGround and 1 or 0) + ((v16.hurtFlash or 0) > 0 and 2 or 0) + (v17 and 4 or 0) + (v16.dashing and 8 or 0));
+        local v18 = v16.health / math.max(1, v16.totalHealth);
+        buffer.writef32(buffer_create_ret, v14 + 12, v18);
+        v14 = v14 + 16;
+        local _ = i;
+    end;
+
+    return buffer_create_ret;
+end;
+
+function u2.forPlayer(p19: buffer, p20: number) -- Line: 127
+    local buffer_create_ret = buffer.create(buffer.len(p19));
+    buffer.copy(buffer_create_ret, 0, p19);
+    buffer.writeu32(buffer_create_ret, 4, p20);
+
+    return buffer_create_ret;
+end;
+
+u2.TURNS = 3;
+
+function u2.statePackets(p21: number, p22: table, p23: table, p24: number?) -- Line: 140
+    -- upvalues: u2 (copy)
+    if #p22 * 40 + 10 + #p23 * 16 <= u2.PACKET then
+        return nil;
+    end;
+
+    local v25 = (u2.PACKET - 10) // 40;
+    local v26 = (u2.PACKET - 10) // 16;
+    local math_ceil_ret = math.ceil(#p22 / v25);
+    local math_max_ret = math.max(1, math_ceil_ret);
+    local math_min_ret = math.min(u2.TURNS, math_max_ret);
+    local v27 = {};
+
+    for i = (p24 or p21) % math_min_ret, math_max_ret - 1, math_min_ret do
+        local encodeState = u2.encodeState;
+        local EVERYONE = u2.EVERYONE;
+        local table_move_ret = table.move(p22, i * v25 + 1, math.min(#p22, (i + 1) * v25), 1, {});
+        table.insert(v27, encodeState(p21, EVERYONE, table_move_ret, {}));
+        local _ = i;
+    end;
+
+    for i = 1, #p23, v26 do
+        local encodeState = u2.encodeState;
+        local EVERYONE = u2.EVERYONE;
+        local table_move = table.move;
+        local math_min_ret2 = math.min(#p23, i + v26 - 1);
+        table.insert(v27, encodeState(p21, EVERYONE, {}, table_move(p23, i, math_min_ret2, 1, {})));
+        local _ = i;
+    end;
+
+    return v27;
+end;
+
+function u2.decodeState(p28: buffer) -- Line: 157
+    -- upvalues: u1 (copy)
+    local buffer_readu32_ret = buffer.readu32(p28, 0);
+    local buffer_readu32_ret2 = buffer.readu32(p28, 4);
+    local buffer_readu8_ret = buffer.readu8(p28, 8);
+    local buffer_readu8_ret2 = buffer.readu8(p28, 9);
+    local v29 = 10;
+    local v30 = {};
+    local v31 = {};
+
+    for i = 1, buffer_readu8_ret do
+        local buffer_readu8_ret3 = buffer.readu8(p28, v29 + 21);
+        local buffer_readu8_ret4 = buffer.readu8(p28, v29 + 24);
+        local v32 = {
+            id = buffer.readu16(p28, v29),
+            x = buffer.readf32(p28, v29 + 2),
+            y = buffer.readf32(p28, v29 + 6),
+            velX = buffer.readf32(p28, v29 + 10),
+            velY = buffer.readf32(p28, v29 + 14),
+            label = u1[buffer.readu8(p28, v29 + 18)] or "standing",
+            frame = buffer.readu16(p28, v29 + 19),
+            onGround = bit32.band(buffer_readu8_ret3, 1) ~= 0,
+            playing = bit32.band(buffer_readu8_ret3, 2) ~= 0,
+            dead = bit32.band(buffer_readu8_ret3, 4) ~= 0,
+            hurt = bit32.band(buffer_readu8_ret3, 8) ~= 0,
+            onWall = bit32.band(buffer_readu8_ret3, 16) ~= 0,
+            prevOnWall = bit32.band(buffer_readu8_ret3, 32) ~= 0,
+            inWater = bit32.band(buffer_readu8_ret3, 64) ~= 0,
+            guard = bit32.band(buffer_readu8_ret3, 128) ~= 0,
+            scaleX = buffer.readi8(p28, v29 + 22),
+            moveDir = buffer.readi8(p28, v29 + 23),
+            jumps = buffer_readu8_ret4 % 64,
+            pipe = buffer_readu8_ret4 >= 128 and -1 or (buffer_readu8_ret4 >= 64 and 1 or nil),
+            accelDown = buffer.readf32(p28, v29 + 25),
+            attackCounter = buffer.readu16(p28, v29 + 29),
+            dropThrough = buffer.readu16(p28, v29 + 31),
+            onWallCounter = buffer.readu16(p28, v29 + 33),
+            counter = buffer.readu32(p28, v29 + 35)
+        };
+        table.insert(v30, v32);
+        v29 = v29 + 40;
+        local _ = i;
+    end;
+
+    for i = 1, buffer_readu8_ret2 do
+        local buffer_readu8_ret3 = buffer.readu8(p28, v29 + 11);
+        local v33 = {
+            id = buffer.readu16(p28, v29),
+            x = buffer.readf32(p28, v29 + 2),
+            y = buffer.readf32(p28, v29 + 6),
+            scaleX = buffer.readi8(p28, v29 + 10),
+            onGround = bit32.band(buffer_readu8_ret3, 1) ~= 0,
+            hurt = bit32.band(buffer_readu8_ret3, 2) ~= 0,
+            moving = bit32.band(buffer_readu8_ret3, 4) ~= 0,
+            dashing = bit32.band(buffer_readu8_ret3, 8) ~= 0,
+            hp = buffer.readf32(p28, v29 + 12)
+        };
+        table.insert(v31, v33);
+        v29 = v29 + 16;
+        local _ = i;
+    end;
+
+    return buffer_readu32_ret, buffer_readu32_ret2, v30, v31;
+end;
+
+u2.MAX_FISH = 40;
+u2.MAX_LINES = 20;
+
+function u2.encodeGather(p34: number, p35: table, p36: table) -- Line: 222
+    -- upvalues: u2 (copy)
+    local math_min_ret = math.min(#p35, u2.MAX_FISH);
+    local math_min_ret2 = math.min(#p36, u2.MAX_LINES);
+    local buffer_create_ret = buffer.create(math_min_ret * 13 + 6 + math_min_ret2 * 15);
+    buffer.writeu32(buffer_create_ret, 0, p34 % 4294967296);
+    buffer.writeu8(buffer_create_ret, 4, math_min_ret);
+    buffer.writeu8(buffer_create_ret, 5, math_min_ret2);
+    local v37 = 6;
+
+    for i = 1, math_min_ret do
+        local v38 = p35[i];
+        buffer.writeu16(buffer_create_ret, v37, v38.id % 65536);
+        buffer.writef32(buffer_create_ret, v37 + 2, v38.x);
+        buffer.writef32(buffer_create_ret, v37 + 6, v38.y);
+        local math_round_ret = math.round(v38.rot * 10);
+        local math_clamp_ret = math.clamp(math_round_ret, -32768, 32767);
+        buffer.writei16(buffer_create_ret, v37 + 10, math_clamp_ret);
+        buffer.writeu8(buffer_create_ret, v37 + 12, v38.flip and 1 or 0);
+        v37 = v37 + 13;
+        local _ = i;
+    end;
+
+    for i = 1, math_min_ret2 do
+        local v39 = p36[i];
+        buffer.writeu16(buffer_create_ret, v37, v39.id % 65536);
+        buffer.writef32(buffer_create_ret, v37 + 2, v39.x);
+        buffer.writef32(buffer_create_ret, v37 + 6, v39.y);
+        buffer.writef32(buffer_create_ret, v37 + 10, v39.startY);
+        buffer.writeu8(buffer_create_ret, v37 + 14, (v39.stopped and 1 or 0) + (v39.hooked and 2 or 0));
+        v37 = v37 + 15;
+        local _ = i;
+    end;
+
+    return buffer_create_ret;
+end;
+
+function u2.decodeGather(p40: buffer) -- Line: 251
+    if buffer.len(p40) < 6 then
+        return nil;
+    end;
+
+    local buffer_readu32_ret = buffer.readu32(p40, 0);
+    local buffer_readu8_ret = buffer.readu8(p40, 4);
+    local buffer_readu8_ret2 = buffer.readu8(p40, 5);
+
+    if buffer.len(p40) < buffer_readu8_ret * 13 + 6 + buffer_readu8_ret2 * 15 then
+        return nil;
+    end;
+
+    local v41 = 6;
+    local v42 = {};
+    local v43 = {};
+
+    for i = 1, buffer_readu8_ret do
+        local v44 = {
+            id = buffer.readu16(p40, v41),
+            x = buffer.readf32(p40, v41 + 2),
+            y = buffer.readf32(p40, v41 + 6),
+            rot = buffer.readi16(p40, v41 + 10) / 10,
+            flip = buffer.readu8(p40, v41 + 12) == 1
+        };
+        table.insert(v42, v44);
+        v41 = v41 + 13;
+        local _ = i;
+    end;
+
+    for i = 1, buffer_readu8_ret2 do
+        local buffer_readu8_ret3 = buffer.readu8(p40, v41 + 14);
+        local v45 = {
+            id = buffer.readu16(p40, v41),
+            x = buffer.readf32(p40, v41 + 2),
+            y = buffer.readf32(p40, v41 + 6),
+            startY = buffer.readf32(p40, v41 + 10),
+            stopped = bit32.band(buffer_readu8_ret3, 1) ~= 0,
+            hooked = bit32.band(buffer_readu8_ret3, 2) ~= 0
+        };
+        table.insert(v43, v45);
+        v41 = v41 + 15;
+        local _ = i;
+    end;
+
+    return buffer_readu32_ret, v42, v43;
+end;
+
+u2.MAX_PETS = 70;
+
+function u2.encodePets(p46: number, p47: table, p48: number?) -- Line: 295
+    -- upvalues: u2 (copy)
+    local v49 = p48 or 1;
+    local math_clamp_ret = math.clamp(#p47 - v49 + 1, 0, u2.MAX_PETS);
+    local buffer_create_ret = buffer.create(math_clamp_ret * 12 + 5);
+    buffer.writeu32(buffer_create_ret, 0, p46 % 4294967296);
+    buffer.writeu8(buffer_create_ret, 4, math_clamp_ret);
+    local v50 = 5;
+
+    for i = v49, v49 + math_clamp_ret - 1 do
+        local v51 = p47[i];
+        local go = v51.go;
+        buffer.writeu16(buffer_create_ret, v50, v51.id % 65536);
+        buffer.writef32(buffer_create_ret, v50 + 2, go.x);
+        buffer.writef32(buffer_create_ret, v50 + 6, go.y);
+        buffer.writei8(buffer_create_ret, v50 + 10, v51.scaleX < 0 and -1 or 1);
+        buffer.writeu8(buffer_create_ret, v50 + 11, (go.onGround and 1 or 0) + (go.velX == 0 and 0 or 2) + (v51.isAttacking and 4 or 0) + (v51.dashing and 8 or 0) + (v51.bubbling and 16 or 0));
+        v50 = v50 + 12;
+        local _ = i;
+    end;
+
+    return buffer_create_ret;
+end;
+
+function u2.decodePets(p52: buffer) -- Line: 316
+    if buffer.len(p52) < 5 then
+        return nil;
+    end;
+
+    local buffer_readu32_ret = buffer.readu32(p52, 0);
+    local buffer_readu8_ret = buffer.readu8(p52, 4);
+
+    if buffer.len(p52) < buffer_readu8_ret * 12 + 5 then
+        return nil;
+    end;
+
+    local v53 = 5;
+    local v54 = {};
+
+    for i = 1, buffer_readu8_ret do
+        local buffer_readu8_ret2 = buffer.readu8(p52, v53 + 11);
+        local v55 = {
+            id = buffer.readu16(p52, v53),
+            x = buffer.readf32(p52, v53 + 2),
+            y = buffer.readf32(p52, v53 + 6),
+            dir = buffer.readi8(p52, v53 + 10),
+            onGround = bit32.band(buffer_readu8_ret2, 1) ~= 0,
+            walking = bit32.band(buffer_readu8_ret2, 2) ~= 0,
+            attacking = bit32.band(buffer_readu8_ret2, 4) ~= 0,
+            dashing = bit32.band(buffer_readu8_ret2, 8) ~= 0,
+            bubbling = bit32.band(buffer_readu8_ret2, 16) ~= 0
+        };
+        table.insert(v54, v55);
+        v53 = v53 + 12;
+        local _ = i;
+    end;
+
+    return buffer_readu32_ret, v54;
+end;
+
+return u2;

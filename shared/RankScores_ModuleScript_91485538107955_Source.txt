@@ -1,0 +1,219 @@
+-- Decompiled with Potassium's decompiler.
+
+local u1 = {
+    WEIGHTS = {
+        level = 100000,
+        pet = 55000,
+        kills = 20000,
+        pvp = 15000,
+        guild = 20000,
+        guildCon = 11000,
+        guildPvp = 9000,
+        fish = 8000,
+        chop = 7000
+    },
+    HERO_ENEMY = 230,
+    HERO_FISH = 115,
+    BOOK = 10,
+    PET = 500,
+    QUEST = 250,
+    TICKET = 1.5,
+    PET_ROWS = 8,
+    NA = "N/A"
+};
+
+local function number(p2) -- Line: 30
+    if type(p2) == "number" then
+        return p2;
+    end;
+
+    if p2 == nil then
+        return 0;
+    end;
+
+    local string_match_ret = string.match(tostring(p2), "^%s*(.-)%s*$");
+
+    return string_match_ret == "" and 0 or (tonumber(string_match_ret) or (0 / 0));
+end;
+
+function u1.int(p3) -- Line: 45
+    if type(p3) ~= "number" then
+        if p3 == nil then
+            p3 = 0;
+        else
+            local string_match_ret = string.match(tostring(p3), "^%s*(.-)%s*$");
+            p3 = string_match_ret == "" and 0 or (tonumber(string_match_ret) or (0 / 0));
+        end;
+    end;
+
+    if p3 ~= p3 or (p3 == (1 / 0) or p3 == (-1 / 0)) then
+        return 0;
+    end;
+
+    local v4;
+
+    if p3 >= 0 then
+        v4 = math.floor(p3);
+    else
+        v4 = math.ceil(p3);
+    end;
+
+    return (v4 + 2147483648) % 4294967296 - 2147483648;
+end;
+
+local int = u1.int;
+
+local function str(p5: number) -- Line: 57
+    return string.format("%d", p5);
+end;
+
+function u1.rankText(p6: string?, p7: string?) -- Line: 62
+    -- upvalues: int (copy), u1 (copy)
+    local v8 = p6 or "";
+
+    if v8 == "" or int(v8) > int(p7) then
+        return u1.NA;
+    end;
+
+    return v8;
+end;
+
+function u1.bar(p9: string, p10: string?) -- Line: 74
+    -- upvalues: u1 (copy), int (copy)
+    if p9 == u1.NA then
+        return 0;
+    end;
+
+    local v11 = int(p10);
+
+    if v11 == 0 then
+        return 0;
+    end;
+
+    local v12 = (v11 - int(p9) + 1) / v11;
+
+    return math.min(1, v12);
+end;
+
+function u1.score(p13: number, p14: number) -- Line: 85
+    -- upvalues: str (copy), int (copy)
+    return str(int(p13 * p14 + 1e-6));
+end;
+
+function u1.view(p15: table) -- Line: 101
+    -- upvalues: int (copy), u1 (copy)
+    local v16 = p15.xml or {};
+    local v17 = p15.pets or {};
+    local v18 = 0;
+    local v19 = {};
+
+    for _, v in v17 do
+        local lvl = v.lvl;
+
+        if type(lvl) ~= "number" then
+            if lvl == nil then
+                lvl = 0;
+            else
+                local string_match_ret = string.match(tostring(lvl), "^%s*(.-)%s*$");
+                lvl = string_match_ret == "" and 0 or (tonumber(string_match_ret) or (0 / 0));
+            end;
+        end;
+
+        v18 = int(v18 + lvl);
+    end;
+
+    v19.level_txt = "level: " .. tostring(p15.lev);
+    v19.levelRank_txt = u1.rankText(v16.level, v16.levelsTotal);
+    v19.levelTotal_txt = tostring(v16.levelsTotal or "");
+    v19.petLevels_txt = "levels: " .. string.format("%d", v18);
+    v19.petRank_txt = u1.rankText(v16.petRank, v16.petRankTotal);
+    local v20 = int(p15.kills);
+    v19.enemyKills_txt = "kills: " .. string.format("%d", v20);
+    v19.killsRank_txt = u1.rankText(v16.enemyKills, v16.killsTotal);
+    v19.pvpKillsRank_txt = u1.rankText(v16.pvpKills, v16.pvpKillsTotal);
+    v19.guildLevelsRank_txt = u1.rankText(v16.guildLevels, v16.guildTotal);
+    v19.guildContributeRank_txt = u1.rankText(v16.guildContribute, v16.guildConTotal);
+    v19.guildKillsRank_txt = u1.rankText(v16.guildKills, v16.guildPvpTotal);
+    v19.petRankTotal_txt = tostring(v16.petRankTotal or "");
+    v19.killsRankTotal_txt = tostring(v16.killsTotal or "");
+    local v21 = int(p15.pvpKills);
+    v19.pvpKills_txt = "kills: " .. string.format("%d", v21);
+    v19.pvpKillsRankTotal_txt = tostring(v16.pvpKillsTotal or "");
+    v19.guildTotal_txt = tostring(v16.guildTotal or "");
+    v19.guildConTotal_txt = tostring(v16.guildConTotal or "");
+    v19.guildPvpTotal_txt = tostring(v16.guildPvpTotal or "");
+    v19.overallRank_txt = u1.rankText(v16.overall, v16.overallTotal);
+    v19.overallTotal_txt = tostring(v16.overallTotal or "");
+    v19.fish_txt = "level: " .. tostring(p15.fishingLvl);
+    v19.fishRank_txt = tostring(v16.fish or "");
+    v19.fishTotal_txt = tostring(v16.fishTotal or "");
+    v19.chop_txt = "level: " .. tostring(p15.choppingLvl);
+    v19.chopRank_txt = tostring(v16.chop or "");
+    v19.chopTotal_txt = tostring(v16.chopTotal or "");
+    local v22 = v16.eachPetRank or {};
+    local v23 = {};
+
+    for i, v in v17 do
+        local v24 = v22[v.name];
+        local v25 = {
+            name = tostring(v.name)
+        };
+        local v26;
+
+        if v24 == nil then
+            v26 = nil;
+        else
+            v26 = tostring(v24);
+        end;
+
+        v25.rank = v26;
+        v23[i] = v25;
+    end;
+
+    local WEIGHTS = u1.WEIGHTS;
+    local v27 = {
+        levelBar_mc = u1.bar(v19.levelRank_txt, v19.levelTotal_txt),
+        petBar_mc = u1.bar(v19.petRank_txt, v19.petRankTotal_txt),
+        killsBar_mc = u1.bar(v19.killsRank_txt, v19.killsRankTotal_txt),
+        pvpBar_mc = u1.bar(v19.pvpKillsRank_txt, v19.pvpKillsRankTotal_txt),
+        guildBar_mc = u1.bar(v19.guildLevelsRank_txt, v19.guildTotal_txt),
+        guildConBar_mc = u1.bar(v19.guildContributeRank_txt, v19.guildConTotal_txt),
+        guildPvpBar_mc = u1.bar(v19.guildKillsRank_txt, v19.guildPvpTotal_txt),
+        overallBar_mc = u1.bar(v19.overallRank_txt, v19.overallTotal_txt),
+        fishBar_mc = u1.bar(v19.fishRank_txt, v19.fishTotal_txt),
+        chopBar_mc = u1.bar(v19.chopRank_txt, v19.chopTotal_txt)
+    };
+    v19.levelScore_txt = u1.score(v27.levelBar_mc, WEIGHTS.level);
+    v19.petScore_txt = u1.score(v27.petBar_mc, WEIGHTS.pet);
+    v19.killScore_txt = u1.score(v27.killsBar_mc, WEIGHTS.kills);
+    v19.pvpScore_txt = u1.score(v27.pvpBar_mc, WEIGHTS.pvp);
+    v19.guildScore_txt = u1.score(v27.guildBar_mc, WEIGHTS.guild);
+    v19.guildConScore_txt = u1.score(v27.guildConBar_mc, WEIGHTS.guildCon);
+    v19.guildPvpScore_txt = u1.score(v27.guildPvpBar_mc, WEIGHTS.guildPvp);
+    v19.fishScore_txt = u1.score(v27.fishBar_mc, WEIGHTS.fish);
+    v19.chopScore_txt = u1.score(v27.chopBar_mc, WEIGHTS.chop);
+    local v28 = int(int(p15.enemies) * u1.HERO_ENEMY + int(p15.fish) * u1.HERO_FISH);
+    local v29 = int(int(p15.booksUsed) * u1.BOOK);
+    local v30 = int(#v17 * u1.PET);
+    local v31 = int(int(p15.missionsDone) * u1.QUEST);
+    local v32 = int(int(p15.boughtTickets) * u1.TICKET);
+    local v33 = int(p15.leaderBonus);
+    v19.bonusLeft_txt = "Hero-pedia bonus: " .. string.format("%d", v28) .. "\nUsed books bonus: " .. string.format("%d", v29) .. "\nOwned pets bonus: " .. string.format("%d", v30);
+    v19.bonusRight_txt = "Completed Quests bonus: " .. string.format("%d", v31) .. "\nPayVault bonus: " .. string.format("%d", v32) .. "\nGuild Leader bonus: " .. string.format("%d", v33);
+    local v34 = int(p15.totalLevels);
+    v19.guildLevels_txt = "levels: " .. string.format("%d", v34);
+    local math_max_ret = math.max(0, int(p15.contributePoints));
+    v19.guildContribute_txt = "contribute: " .. string.format("%d", math_max_ret);
+    local v35 = int(p15.guildKills);
+    v19.guildKills_txt = "kills: " .. string.format("%d", v35);
+    local v36 = int(v19.levelScore_txt) + int(v19.fishScore_txt) + int(v19.chopScore_txt) + int(v19.petScore_txt) + int(v19.killScore_txt) + int(v19.pvpScore_txt) + int(v19.guildScore_txt) + int(v19.guildConScore_txt) + int(v19.guildPvpScore_txt) + v28 + v29 + v30 + v31 + v32 + v33;
+    v19.totalScore_txt = string.format("%d", v36);
+
+    return {
+        texts = v19,
+        bars = v27,
+        pets = v23
+    };
+end;
+
+return u1;

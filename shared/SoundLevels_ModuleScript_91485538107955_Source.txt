@@ -1,0 +1,304 @@
+-- Decompiled with Potassium's decompiler.
+
+local u1 = {
+    SONG = -18,
+    SONGS = table.freeze({
+        ["music/spread your wings"] = -14.5,
+        ["music/mushroom_music"] = -18.7,
+        ["music/beach-music"] = -16.5,
+        ["music/windmill-music"] = -18.4,
+        ["music/Dance_Of_The_Dragons_full_mix"] = -15.3,
+        ["music/Picket_Fences_full_mix"] = -17.1,
+        ["music/Suite_Trip_full_mix"] = -18.1,
+        ["music/Cutie_Pie_full_mix"] = -15.3,
+        ["music/Bringing_Faith_full_mix"] = -20.8,
+        ["music/Forgotten_Time_full_mix"] = -14.8,
+        ["music/Mister_Magician_full_mix"] = -18.3,
+        ["music/Here_To_Forever_full_mix_mp3"] = -22.8,
+        ["music/Tomorrow_Here_full_mix_mp3"] = -18.7,
+        ["music/Modern_Warriors_full_mix"] = -18.4,
+        ["music/Times_Of_Change_full_mix 2"] = -20.5,
+        ["music/Surreal_State_full_mix"] = -17.1,
+        ["music/Survivors_full_mix"] = -19.5,
+        ["music/Raise_Me_Up_full_mix"] = -17,
+        ["music/Art_Of_The_East_full_mix"] = -17.6,
+        ["music/150413_Our_World_Alive-free_download"] = -16,
+        ["music/umbra"] = -17.2,
+        ["music/desert"] = -16.9
+    }),
+    LEVELS = table.freeze({
+        Carnelia = -8.3,
+        Eclipsus = -10.4,
+        Kreetus = -10,
+        M16 = -14.9,
+        aipster = -11.2,
+        ["airsoft gun"] = -23.8,
+        ak47 = -14.7,
+        ["alert menu"] = -12.9,
+        ["bad choice"] = -7.3,
+        bazooka = -17.1,
+        ["bb gun"] = -13,
+        ["beholder cannon"] = -7.4,
+        ["beholder gun"] = -17.2,
+        ["big bark"] = -11.5,
+        ["big button"] = -14,
+        ["bionic bird"] = -12.4,
+        ["block bot"] = -13.4,
+        ["blop sound"] = -21.5,
+        boing = -14.1,
+        ["bouncing mushroom"] = -14.8,
+        ["bow fire"] = -18.3,
+        ["brick monster"] = -11,
+        ["bubble pop"] = -23.7,
+        bullopede = -12,
+        ["cash register"] = -13.1,
+        chaingun = -18.9,
+        chirplet = -12,
+        chomp = -19.2,
+        click = -24.8,
+        ["coin box"] = -11.1,
+        ["coin get"] = -10.6,
+        ["controller off"] = -8.3,
+        ["controller on"] = -2.6,
+        corruptor = -14.9,
+        crab = -18.4,
+        crunch = -15.5,
+        ["crunch 2"] = -13.4,
+        ["dark beholder"] = -16.1,
+        ["drill bot"] = -20.6,
+        ["electric zap"] = -18.2,
+        ["enforcer gun"] = -11.5,
+        ["epic hit"] = -18.7,
+        ["es c90"] = -15.2,
+        ["fart 1"] = -8.8,
+        ["fart 2"] = -14.7,
+        ["fart 3"] = -14.7,
+        ["female grunt 1"] = -16.8,
+        ["female grunt 2"] = -16.3,
+        fireball = -8.3,
+        fishurn = -18.7,
+        flockling = -8.8,
+        ["frost tusker gun"] = -14.7,
+        gargolem = -12.3,
+        ["glass break"] = -16.4,
+        glord = -15,
+        ["goo cube"] = -13.8,
+        ["great frog"] = -17.5,
+        ["green bouncer"] = -17.3,
+        ["green walker"] = -16.4,
+        grenade = -12.8,
+        ["grunt 1"] = -18.2,
+        ["grunt 2"] = -17.3,
+        ["heal high pitch sound"] = -16.2,
+        ["heal low pitch sound"] = -16.1,
+        ["heal mid pitch sound"] = -15.8,
+        ["heal sound"] = -23.9,
+        ["high shine"] = -11.5,
+        ["horned monster"] = -17.9,
+        ["impact hit"] = -8.4,
+        ["item bought"] = -6.7,
+        ["item sold"] = -9.4,
+        jump = -23,
+        ["jump 2"] = -23.8,
+        kraken = -11.7,
+        kraw = -11.7,
+        kreeton = -5.9,
+        ["kreeton gun"] = -14.8,
+        leaflet = -13.9,
+        leafling = -15.9,
+        ["level up"] = -11.1,
+        ["light beam"] = -10.4,
+        ["lightning 1"] = -9.6,
+        ["lightning 2"] = -8.1,
+        ["little bark"] = -13,
+        logs = -19.7,
+        ["lotus eye"] = -13.7,
+        ["low drone"] = -11.1,
+        lunatick = -12.1,
+        ["mac 10"] = -16.8,
+        ["machine gun"] = -18.2,
+        magic = -14.8,
+        ["magic swing"] = -15.8,
+        magmagon = -7,
+        ["medium bark"] = -8.4,
+        menu = -10.1,
+        ["metal hit"] = -15.6,
+        mongrel = -15.4,
+        mp5 = -15.8,
+        ["mushroom ball"] = -13.5,
+        ["mushroom bird"] = -13.2,
+        ["mushroom squish"] = -11.9,
+        ["neoplasti blaster"] = -14,
+        ["new chat message"] = -8,
+        ["new mission"] = -8.8,
+        ["new pm"] = -10,
+        ["new sign on"] = -6.1,
+        ["night stalker"] = -14.8,
+        noctopus = -11.8,
+        ["omega fluff"] = -13.1,
+        ["orange crazy"] = -18.3,
+        ["paintball gun"] = -19.8,
+        penguin = -14.4,
+        ["pet evolve"] = -9.8,
+        pickup = -11.1,
+        pistol = -9.4,
+        ["plant monster"] = -13.6,
+        ["potato gun"] = -17.3,
+        ["power up"] = -18.2,
+        ["power up hit"] = -11.7,
+        ["prof level up"] = -7.4,
+        proteum = -7.3,
+        ["pumpkin creeper"] = -16.2,
+        ["purple goo"] = -16.3,
+        ["quick hit"] = -19.6,
+        ["radiator gun"] = -13.5,
+        ["rain sound"] = -26.2,
+        ["rayon beam"] = -16.5,
+        ["red bouncer"] = -13.9,
+        repguana = -12.6,
+        revolver = -14.7,
+        ["ring explosion"] = -12.8,
+        roar = -10,
+        ["rock fall"] = -13.6,
+        ["royal tusker gun"] = -13.6,
+        running = -43.6,
+        sasquatch = -13.9,
+        ["short zap"] = -16.5,
+        shotgun = -10.6,
+        ["siren alarm sound"] = -12.9,
+        ["skull bone gun"] = -14.4,
+        ["skullcrusher gun"] = -9.9,
+        slash = -22.7,
+        ["slash 2"] = -22.2,
+        ["slash 3"] = -21,
+        ["sniper rifle"] = -8.1,
+        splash = -39.5,
+        ["stick break"] = -15.4,
+        ["suction sound"] = -17.9,
+        swing = -18.7,
+        ["take hit 1"] = -17.1,
+        ["take hit 2"] = -15.7,
+        teleport = -13.1,
+        ["text blip"] = -30.1,
+        thunder = -9.4,
+        ["titanium vulture"] = -6.7,
+        ["tommy gun"] = -16.6,
+        ["trade request"] = -8.9,
+        ["tusker gun"] = -14.8,
+        unequip = -7.5,
+        wind = -13.4,
+        ["wing flap"] = -18.2,
+        ["wood hit 1"] = -13.6,
+        cactusk = -11.3,
+        scavrat = -12.6,
+        scorpinch = -13.4,
+        Wormungus = -10.4,
+        ["stone press"] = -16,
+        ["stone wrong"] = -15,
+        ["stone door"] = -9.9,
+        ["wood hit 2"] = -14.4,
+        ["wood split"] = -14.1,
+        woosh = -12.8,
+        ["x8 rifle"] = -14.7,
+        ["yellow hairy monster"] = -17.5,
+        ["yellow puff monster"] = -15.7
+    }),
+    WORLD = table.freeze({
+        level = -14,
+        share = 0.7
+    }),
+    MENU = table.freeze({
+        level = -15,
+        share = 0.8
+    }),
+    MOMENT = table.freeze({
+        level = -11,
+        share = 0.8
+    }),
+    LOUDER = 4
+};
+
+local function set(p2: table) -- Line: 59
+    local v3 = {};
+
+    for _, v in p2 do
+        v3[v] = true;
+    end;
+
+    return v3;
+end;
+
+local table_freeze = table.freeze;
+local v4 = {};
+
+for _, v in { "controller on", "controller off", "new sign on", "item bought", "item sold", "cash register", "bad choice", "unequip", "new chat message", "new pm", "new mission", "trade request", "menu", "alert menu", "big button", "coin box", "coin get", "pickup" } do
+    v4[v] = true;
+end;
+
+u1.MENUS = table_freeze(v4);
+local table_freeze2 = table.freeze;
+local v5 = {};
+
+for _, v in { "level up", "prof level up", "pet evolve", "power up hit", "impact hit", "thunder", "lightning 1", "lightning 2", "light beam", "Carnelia", "Kreetus", "Eclipsus", "Wormungus", "stone door", "roar", "magmagon", "proteum" } do
+    v5[v] = true;
+end;
+
+u1.MOMENTS = table_freeze2(v5);
+local table_freeze3 = table.freeze;
+local v6 = {};
+
+for _, v in { "quick hit", "slash", "slash 2", "slash 3", "swing", "epic hit", "jump", "jump 2", "click", "text blip", "bubble pop", "rain sound" } do
+    v6[v] = true;
+end;
+
+u1.SOFT = table_freeze3(v6);
+u1.UNHEARD = table.freeze({
+    splash = -22,
+    running = -34,
+    ["heal sound"] = -19
+});
+
+function u1.change(p7: string) -- Line: 76
+    -- upvalues: u1 (copy)
+    local v8 = u1.LEVELS[p7];
+
+    if not v8 or u1.SOFT[p7] then
+        return 0;
+    end;
+
+    local v9 = u1.UNHEARD[p7];
+
+    if v9 then
+        return v9 - v8;
+    end;
+
+    local v10;
+
+    if u1.MENUS[p7] then
+        v10 = u1.MENU;
+    elseif u1.MOMENTS[p7] then
+        v10 = u1.MOMENT;
+    else
+        v10 = u1.WORLD;
+    end;
+
+    return math.min((v10.level - v8) * v10.share, u1.LOUDER);
+end;
+
+local function times(p11: number) -- Line: 89
+    return 10 ^ (p11 / 20);
+end;
+
+function u1.gain(p12: string) -- Line: 94
+    -- upvalues: u1 (copy)
+    return 10 ^ (u1.change(p12) / 20);
+end;
+
+function u1.song(p13: string) -- Line: 99
+    -- upvalues: u1 (copy)
+    local v14 = u1.SONGS[p13];
+
+    return not v14 and 1 or 10 ^ ((u1.SONG - v14) / 20);
+end;
+
+return u1;

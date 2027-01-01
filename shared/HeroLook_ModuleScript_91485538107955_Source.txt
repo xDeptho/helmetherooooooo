@@ -1,0 +1,178 @@
+-- Decompiled with Potassium's decompiler.
+
+local u1 = {
+    CLASS_ORDER = table.freeze({ "warrior", "mage", "archer", "cowboy" }),
+    HAIR = table.freeze({ "brown", "fro", "bald", "red curly", "mohawk", "thin black", "slick black", "spiked blond", "blond bowl", "medium brown", "blonde tails", "brown sag", "granny hair", "long black", "black ponytail", "red spiked", "short brown", "comb over", "curly black", "drooping blonde", "brown ponytails", "ratty blonde", "blonde ponytail", "brown emo", "blonde stylin", "light blonde emo" }),
+    BOY_HAIR = table.freeze({ 1, 2, 3, 4, 5, 6, 7, 8, 9, 10, 17, 18, 19, 20, 24, 25, 26 }),
+    GIRL_HAIR = table.freeze({ 11, 12, 13, 14, 15, 21, 22, 23 }),
+    SPECIAL = table.freeze({ 16, 27, 28, 29, 30, 31, 32 }),
+    OWN = table.freeze({ 29, 30, 31, 32 }),
+    HAIR_MOST = 32
+};
+
+function u1.special(p2: number) -- Line: 24
+    -- upvalues: u1 (copy)
+    return table.find(u1.SPECIAL, p2) ~= nil;
+end;
+
+u1.EYES = table.freeze({ "round", "foreign", "mad", "old", "weird", "tall", "round girl", "foreign girl", "mad girl", "old girl", "weird girl", "tall girl" });
+u1.SKIN = table.freeze({ "pale", "peach", "tan", "dark" });
+u1.BEARD = table.freeze({ "none", "brown goatee", "pointed goatee", "chin beard", "curly stache", "mustache", "handlebars", "full red beard" });
+
+function u1.new() -- Line: 36
+    return {
+        classIndex = 1,
+        girl = false,
+        hair = 1,
+        eyes = 1,
+        skin = 1,
+        beard = 1
+    };
+end;
+
+function u1.classId(p3: table) -- Line: 40
+    -- upvalues: u1 (copy)
+    return u1.CLASS_ORDER[p3.classIndex];
+end;
+
+function u1.cycle(p4: table, p5: string, p6: number) -- Line: 45
+    -- upvalues: u1 (copy)
+    if p5 == "class" then
+        p4.classIndex = (p4.classIndex - 1 + p6) % #u1.CLASS_ORDER + 1;
+
+        return;
+    end;
+
+    if p5 ~= "gender" then
+        if p5 == "hair" then
+            local v7;
+
+            if p4.girl then
+                v7 = u1.GIRL_HAIR;
+            else
+                v7 = u1.BOY_HAIR;
+            end;
+
+            p4.hair = v7[((table.find(v7, p4.hair) or 1) - 1 + p6) % #v7 + 1];
+
+            return;
+        end;
+
+        if p5 == "eyes" then
+            local v8 = p4.girl and 6 or 0;
+            p4.eyes = v8 + (p4.eyes - v8 - 1 + p6) % 6 + 1;
+
+            return;
+        end;
+
+        if p5 == "skin" then
+            p4.skin = (p4.skin - 1 + p6) % 4 + 1;
+
+            return;
+        end;
+
+        if p5 == "beard" and not p4.girl then
+            p4.beard = (p4.beard - 1 + p6) % 8 + 1;
+        end;
+
+        return;
+    end;
+
+    p4.girl = not p4.girl;
+
+    if not p4.girl then
+        p4.hair = 1;
+        p4.eyes = 1;
+
+        return;
+    end;
+
+    p4.hair = 11;
+    p4.eyes = 7;
+    p4.beard = 1;
+end;
+
+function u1.labels(p9: table) -- Line: 72
+    -- upvalues: u1 (copy)
+    return {
+        class = u1.classId(p9),
+        gender = p9.girl and "girl" or "boy",
+        hair = u1.HAIR[p9.hair] or "brown",
+        eyes = u1.EYES[p9.eyes] or "round",
+        skin = u1.SKIN[p9.skin] or "peach",
+        beard = u1.BEARD[p9.beard] or "none"
+    };
+end;
+
+local table_freeze_ret = table.freeze({
+    fro = "Afro",
+    ["red curly"] = "Red Curls",
+    ["thin black"] = "Thin Black",
+    ["spiked blond"] = "Spiky Blond",
+    ["blond bowl"] = "Blond Bowl",
+    ["blonde tails"] = "Blonde Pigtails",
+    ["brown sag"] = "Long Brown",
+    ["granny hair"] = "Silver Bun",
+    ["long black"] = "Long Black",
+    ["red spiked"] = "Spiky Red",
+    ["curly black"] = "Black Curls",
+    ["drooping blonde"] = "Loose Blond",
+    ["brown ponytails"] = "Brown Pigtails",
+    ["ratty blonde"] = "Wild Blonde",
+    ["brown emo"] = "Brown Fringe",
+    ["blonde stylin"] = "Styled Blond",
+    ["light blonde emo"] = "Blond Fringe",
+    foreign = "Narrow",
+    mad = "Fierce",
+    old = "Wise",
+    weird = "Curious",
+    ["curly stache"] = "Curly Mustache",
+    ["full red beard"] = "Full Red Beard"
+});
+
+local function better(p10: string) -- Line: 91
+    -- upvalues: table_freeze_ret (copy)
+    local string_gsub_ret = string.gsub(p10, " girl$", "");
+
+    return table_freeze_ret[string_gsub_ret] or string.gsub(string_gsub_ret, "%f[%a]%l", string.upper);
+end;
+
+function u1.names(p11: table) -- Line: 95
+    -- upvalues: u1 (copy), table_freeze_ret (copy)
+    local v12 = {};
+
+    for i, v in u1.labels(p11) do
+        local string_gsub_ret = string.gsub(v, " girl$", "");
+        v12[i] = table_freeze_ret[string_gsub_ret] or string.gsub(string_gsub_ret, "%f[%a]%l", string.upper);
+    end;
+
+    return v12;
+end;
+
+function u1.random(p13: table, p14: userdata) -- Line: 104
+    -- upvalues: u1 (copy)
+    p13.girl = p14:NextInteger(0, 1) == 1;
+    local v15;
+
+    if p13.girl then
+        v15 = u1.GIRL_HAIR;
+    else
+        v15 = u1.BOY_HAIR;
+    end;
+
+    p13.hair = v15[p14:NextInteger(1, #v15)];
+    p13.eyes = p14:NextInteger(1, 6) + (p13.girl and 6 or 0);
+    p13.skin = p14:NextInteger(1, #u1.SKIN);
+    p13.beard = p13.girl and 1 or p14:NextInteger(1, #u1.BEARD);
+end;
+
+function u1.appearance(p16: table) -- Line: 114
+    return {
+        skin = p16.skin + (p16.girl and 4 or 0),
+        hair = p16.hair,
+        eyes = p16.eyes,
+        beard = p16.beard
+    };
+end;
+
+return table.freeze(u1);

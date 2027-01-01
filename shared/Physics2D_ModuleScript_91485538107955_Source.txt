@@ -1,0 +1,1614 @@
+-- Decompiled with Potassium's decompiler.
+
+local Clips = require(script.Parent.Gen.Clips);
+local EnergyOrbs = require(script.Parent.EnergyOrbs);
+local u2 = {
+    G = 1.1,
+    MIN_VELX = 0.3,
+    SLOPE_UP_RIGHT = {
+        [54] = true,
+        [55] = true,
+        [67] = true,
+        [10] = true
+    },
+    SLOPE_UP_LEFT = {
+        [21] = true,
+        [22] = true,
+        [33] = true,
+        [9] = true
+    },
+
+    int = function(p1: number) -- Line: 26, Name: int
+        if p1 >= 0 then
+            return math.floor(p1);
+        end;
+
+        return -math.floor(-p1);
+    end
+};
+
+local function asRound(p3: number) -- Line: 34
+    return math.floor(p3 + 0.5);
+end;
+
+function u2.newBody(p4: number, p5: number) -- Line: 51
+    return {
+        velX = 0,
+        velY = 0,
+        offX = -23,
+        offY = -36,
+        w = 54,
+        h = 84,
+        groundFriction = 0.83,
+        airFriction = 0.96,
+        originalFriction = 0.83,
+        doApplyGravity = true,
+        onGround = false,
+        groundLayer = "main",
+        inWater = false,
+        wasInWater = false,
+        onWallFlag = false,
+        prevFrameOnWall = false,
+        onWallCounter = 0,
+        dropThroughCounter = 500,
+        counter = 0,
+        jumps = 0,
+        maxJumps = 1,
+        maxFallSpeed = 25,
+        accelDownMultiplier = 0,
+        x = p4,
+        y = p5,
+        prevZeroBounds = {
+            x = 0,
+            y = 2147483647,
+            w = 0,
+            h = 0
+        },
+        previousPoint = {
+            x = p4,
+            y = p5
+        }
+    };
+end;
+
+local function rect(p6, p7, p8, p9) -- Line: 83
+    return {
+        x = p6,
+        y = p7,
+        w = p8,
+        h = p9
+    };
+end;
+
+local function copyRect(p10: table) -- Line: 86
+    return {
+        x = p10.x,
+        y = p10.y,
+        w = p10.w,
+        h = p10.h
+    };
+end;
+
+local function rectEquals(p11: table, p12: table) -- Line: 89
+    local v13;
+
+    if p11.x == p12.x and (p11.y == p12.y and p11.w == p12.w) then
+        v13 = p11.h == p12.h;
+    else
+        v13 = false;
+    end;
+
+    return v13;
+end;
+
+local function solidAt(p14: table, p15: any, p16: string, p17: number, p18: number) -- Line: 97
+    local v19;
+
+    if p17 >= 0 then
+        v19 = math.floor(p17);
+    else
+        v19 = -math.floor(-p17);
+    end;
+
+    local v20;
+
+    if p18 >= 0 then
+        v20 = math.floor(p18);
+    else
+        v20 = -math.floor(-p18);
+    end;
+
+    if not p15 then
+        return p14.probe(p16, v19, v20);
+    end;
+
+    if v19 < 0 or (v20 < 0 or (v19 >= p15.W or v20 >= p15.H)) then
+        return false;
+    end;
+
+    local v21 = v20 * p15.W + v19;
+    local buffer_readu8_ret = buffer.readu8(p15.buf, v21 // 8);
+
+    return bit32.extract(buffer_readu8_ret, v21 % 8) == 1;
+end;
+
+local function bitAt(p22: any, p23: number, p24: number) -- Line: 110
+    local v25;
+
+    if p23 >= 0 then
+        v25 = math.floor(p23);
+    else
+        v25 = -math.floor(-p23);
+    end;
+
+    local v26;
+
+    if p24 >= 0 then
+        v26 = math.floor(p24);
+    else
+        v26 = -math.floor(-p24);
+    end;
+
+    local W = p22.W;
+
+    if v25 < 0 or (v26 < 0 or (v25 >= W or v26 >= p22.H)) then
+        return false;
+    end;
+
+    local v27 = v26 * W + v25;
+    local buffer_readu8_ret = buffer.readu8(p22.buf, v27 // 8);
+    local bit32_lshift_ret = bit32.lshift(1, v27 % 8);
+
+    return bit32.btest(buffer_readu8_ret, bit32_lshift_ret);
+end;
+
+local function pushUp(p28: any, p29: table, p30: table, p31: any, p32: string, p33: boolean, p34: number) -- Line: 122
+    -- upvalues: solidAt (copy)
+    local v35 = 0;
+
+    while v35 < 400 and solidAt(p30, p31, p32, p34, p29.y + p29.h) do
+        p29.y = p29.y - 1;
+        p28.velY = 0;
+
+        if p33 then
+            p28.onGround = true;
+            p28.groundLayer = p32;
+        end;
+
+        v35 = v35 + 1;
+    end;
+
+    return v35;
+end;
+
+local function pushDown(p36: any, p37: table, p38: table, p39: any, p40: string, p41: number) -- Line: 135
+    -- upvalues: solidAt (copy)
+    local v42 = 0;
+
+    while v42 < 400 and solidAt(p38, p39, p40, p41, p37.y) do
+        p37.y = p37.y + 1;
+        p36.velY = 0;
+        v42 = v42 + 1;
+    end;
+end;
+
+local function pushRight(p43: any, p44: table, p45: table, p46: any, p47: string, p48: boolean, p49: number) -- Line: 143
+    -- upvalues: solidAt (copy)
+    local v50 = 0;
+
+    while v50 < 400 and solidAt(p45, p46, p47, p44.x, p49) do
+        p44.x = p44.x + 1;
+        p43.velX = 0;
+        p43.onWallFlag = p48 or p43.onGround;
+        v50 = v50 + 1;
+    end;
+end;
+
+local function pushLeft(p51: any, p52: table, p53: table, p54: any, p55: string, p56: boolean, p57: number) -- Line: 152
+    -- upvalues: solidAt (copy)
+    local v58 = 0;
+
+    while v58 < 400 and solidAt(p53, p54, p55, p52.x + p52.w, p57) do
+        p52.x = p52.x - 1;
+        p51.velX = 0;
+        p51.onWallFlag = p56 or p51.onGround;
+        v58 = v58 + 1;
+    end;
+end;
+
+local function nothingBeside(p59: any, p60: table) -- Line: 165
+    local W = p59.W;
+    local buf = p59.buf;
+    local x = p60.x;
+    local y = p60.y;
+    local v61 = p60.x + p60.w;
+
+    if x < 0 or (y < 0 or (v61 >= W or p60.y + p60.h >= p59.H)) then
+        return false;
+    end;
+
+    local math_floor_ret = math.floor(x);
+    local math_floor_ret2 = math.floor(v61);
+    local v62 = p60.w > 40;
+    local v63 = p60.h > 40;
+    local v64 = math.floor(y + p60.h / 2) * W;
+    local v65 = v64 + math_floor_ret;
+    local v66 = v64 + math_floor_ret2;
+    local buffer_readu8_ret = buffer.readu8(buf, v65 // 8);
+    local bit32_lshift_ret = bit32.lshift(1, v65 % 8);
+
+    if bit32.btest(buffer_readu8_ret, bit32_lshift_ret) then
+        return false;
+    end;
+
+    local buffer_readu8_ret2 = buffer.readu8(buf, v66 // 8);
+    local bit32_lshift_ret2 = bit32.lshift(1, v66 % 8);
+
+    if bit32.btest(buffer_readu8_ret2, bit32_lshift_ret2) then
+        return false;
+    end;
+
+    local v67 = math.floor(y) * W;
+    local v68 = v67 + math.floor(x + p60.w / 2);
+    local buffer_readu8_ret3 = buffer.readu8(buf, v68 // 8);
+    local bit32_lshift_ret3 = bit32.lshift(1, v68 % 8);
+
+    if bit32.btest(buffer_readu8_ret3, bit32_lshift_ret3) then
+        return false;
+    end;
+
+    if v62 then
+        local v69 = v67 + math.floor(x + 20);
+        local v70 = v67 + math.floor(x + p60.w - 20);
+        local buffer_readu8_ret4 = buffer.readu8(buf, v69 // 8);
+        local bit32_lshift_ret4 = bit32.lshift(1, v69 % 8);
+
+        if bit32.btest(buffer_readu8_ret4, bit32_lshift_ret4) then
+            return false;
+        end;
+
+        local buffer_readu8_ret5 = buffer.readu8(buf, v70 // 8);
+        local bit32_lshift_ret5 = bit32.lshift(1, v70 % 8);
+
+        if bit32.btest(buffer_readu8_ret5, bit32_lshift_ret5) then
+            return false;
+        end;
+
+        if not v63 then
+            return true;
+        end;
+    elseif not v63 then
+        return true;
+    end;
+
+    local v71 = math.floor(y + p60.h - 20) * W;
+    local v72 = v71 + math_floor_ret;
+    local v73 = v71 + math_floor_ret2;
+    local buffer_readu8_ret4 = buffer.readu8(buf, v72 // 8);
+    local bit32_lshift_ret4 = bit32.lshift(1, v72 % 8);
+
+    if not bit32.btest(buffer_readu8_ret4, bit32_lshift_ret4) then
+        local buffer_readu8_ret5 = buffer.readu8(buf, v73 // 8);
+        local bit32_lshift_ret5 = bit32.lshift(1, v73 % 8);
+
+        if not bit32.btest(buffer_readu8_ret5, bit32_lshift_ret5) then
+            local v74 = math.floor(y + 20) * W;
+            local v75 = v74 + math_floor_ret;
+            local v76 = v74 + math_floor_ret2;
+            local buffer_readu8_ret6 = buffer.readu8(buf, v75 // 8);
+            local bit32_lshift_ret6 = bit32.lshift(1, v75 % 8);
+
+            if not bit32.btest(buffer_readu8_ret6, bit32_lshift_ret6) then
+                local buffer_readu8_ret7 = buffer.readu8(buf, v76 // 8);
+                local bit32_lshift_ret7 = bit32.lshift(1, v76 % 8);
+
+                if not bit32.btest(buffer_readu8_ret7, bit32_lshift_ret7) then
+                    return true;
+                end;
+            end;
+
+            return false;
+        end;
+    end;
+
+    return false;
+end;
+
+function u2.testRect(p77: any, p78: table, p79: table, p80: string, p81: boolean?, p82: string?, p83: boolean?, p84: boolean?) -- Line: 205
+    -- upvalues: pushUp (copy), nothingBeside (copy), bitAt (copy), pushDown (copy), pushRight (copy), pushLeft (copy)
+    p78.y = math.ceil(p78.y);
+    local v85;
+
+    if p79.masks then
+        v85 = p79.masks[p80];
+
+        if not v85 then
+            return p78;
+        end;
+    else
+        v85 = nil;
+    end;
+
+    local v86 = p81 ~= false;
+    local v87 = p82 == nil and true or p82 == "solid";
+    local v88 = p83 ~= false;
+    local v89 = p84 ~= false;
+    local v90 = (p78.y + p78.h) / 165;
+    local v91;
+
+    if v90 >= 0 then
+        v91 = math.floor(v90);
+    else
+        v91 = -math.floor(-v90);
+    end;
+
+    local v92 = v91 * 165;
+
+    if v89 and (v87 or p77.velY > 0 and (p77.prevZeroBounds.y <= v92 and p77.dropThroughCounter > 10)) then
+        v92 = v92 - pushUp(p77, p78, p79, v85, p80, v86, p78.x + p78.w / 2);
+    end;
+
+    if v85 and (v87 and (v89 and (v88 and (nothingBeside(v85, p78) and (p78.w <= 40 or not (bitAt(v85, p78.x + 20, p78.y + p78.h) or bitAt(v85, p78.x + p78.w - 20, p78.y + p78.h))))))) then
+        return p78;
+    end;
+
+    if v87 then
+        if v89 then
+            pushDown(p77, p78, p79, v85, p80, p78.x + p78.w / 2);
+        end;
+
+        if v88 then
+            local v93 = p78.y + p78.h / 2;
+            pushRight(p77, p78, p79, v85, p80, v86, v93);
+            pushLeft(p77, p78, p79, v85, p80, v86, v93);
+        end;
+    end;
+
+    if p78.w > 40 and v89 then
+        if v87 or p77.velY > 0 and (p77.prevZeroBounds.y <= v92 and p77.dropThroughCounter > 10) then
+            pushUp(p77, p78, p79, v85, p80, v86, p78.x + 20);
+            pushUp(p77, p78, p79, v85, p80, v86, p78.x + p78.w - 20);
+        end;
+
+        if v87 then
+            pushDown(p77, p78, p79, v85, p80, p78.x + 20);
+            pushDown(p77, p78, p79, v85, p80, p78.x + p78.w - 20);
+        end;
+    end;
+
+    if p78.h > 40 and (v87 and v88) then
+        pushRight(p77, p78, p79, v85, p80, v86, p78.y + p78.h - 20);
+        pushRight(p77, p78, p79, v85, p80, v86, p78.y + 20);
+        pushLeft(p77, p78, p79, v85, p80, v86, p78.y + p78.h - 20);
+        pushLeft(p77, p78, p79, v85, p80, v86, p78.y + 20);
+    end;
+
+    return p78;
+end;
+
+function u2.interpolate(p94: table, p95: table, p96: number) -- Line: 256
+    local math_abs_ret = math.abs(p95.x - p94.x);
+    local math_abs_ret2 = math.abs(p95.y - p94.y);
+    local v97 = math.max(math_abs_ret, math_abs_ret2) / p96;
+    local math_ceil_ret = math.ceil(v97);
+    local v98 = {};
+
+    if math_ceil_ret > 100 then
+        return v98;
+    end;
+
+    for i = 1, math_ceil_ret - 1 do
+        local v99 = i / math_ceil_ret;
+        table.insert(v98, {
+            x = p94.x + (p95.x - p94.x) * v99,
+            y = p94.y + (p95.y - p94.y) * v99,
+            w = p95.w,
+            h = p95.h
+        });
+        local _ = i;
+    end;
+
+    return v98;
+end;
+
+function u2.tileRegion(p100: table, p101: table) -- Line: 271
+    if p101.y <= 0 or (p101.x <= 0 or (p101.y + p101.h >= p100.rows * 165 or p101.x + p101.w >= p100.cols * 165)) then
+        return -1;
+    end;
+
+    local tile = p100.tile;
+    local v102 = p101.x / 165;
+    local v103;
+
+    if v102 >= 0 then
+        v103 = math.floor(v102);
+    else
+        v103 = -math.floor(-v102);
+    end;
+
+    local v104 = (p101.y + p101.h) / 165;
+    local v105;
+
+    if v104 >= 0 then
+        v105 = math.floor(v104);
+    else
+        v105 = -math.floor(-v104);
+    end;
+
+    return tile("main", v103, v105) or -1;
+end;
+
+function u2.tileSlope(p106: number) -- Line: 279
+    -- upvalues: u2 (copy)
+    return u2.SLOPE_UP_RIGHT[p106] and 27 or (u2.SLOPE_UP_LEFT[p106] and -27 or 0);
+end;
+
+function u2.hitRect(p107) -- Line: 288
+    return {
+        x = p107.x + p107.offX,
+        y = p107.y + p107.offY,
+        w = p107.w,
+        h = p107.h
+    };
+end;
+
+function u2.rectsMeet(p108: table, p109: table) -- Line: 294
+    local v110;
+
+    if p108.x < p109.x + p109.w and (p108.x + p108.w > p109.x and p108.y < p109.y + p109.h) then
+        v110 = p108.y + p108.h > p109.y;
+    else
+        v110 = false;
+    end;
+
+    return v110;
+end;
+
+function u2.groundSlope(p111: any, p112: table) -- Line: 300
+    -- upvalues: u2 (copy)
+    return u2.tileSlope(u2.tileRegion(p112, {
+        x = p111.x + p111.offX,
+        y = p111.y + p111.offY,
+        w = p111.w,
+        h = p111.h
+    }));
+end;
+
+function u2.applyGravity(p113: any, p114: number, p115: table, p116: function?) -- Line: 305
+    -- upvalues: u2 (copy)
+    if not p113.doApplyGravity then
+        return;
+    end;
+
+    local onGround = p113.onGround;
+    p113.prevFrameOnWall = p113.onWallFlag;
+
+    if p113.inWater then
+        p114 = p114 * 0.7;
+    end;
+
+    if p116 then
+        p116(p113);
+    end;
+
+    p113.dropThroughCounter = p113.dropThroughCounter + 1;
+    local previousPoint = p113.previousPoint;
+
+    if previousPoint then
+        local y = p113.y;
+        previousPoint.x = p113.x;
+        previousPoint.y = y;
+    else
+        p113.previousPoint = {
+            x = p113.x,
+            y = p113.y
+        };
+    end;
+
+    p113.velY = p113.velY + (p114 + p113.accelDownMultiplier * p114);
+    local v117;
+
+    if p113.onGround then
+        v117 = p113.groundFriction;
+    else
+        v117 = p113.airFriction;
+    end;
+
+    p113.velX = p113.velX * (v117 * (p113.inWater and 0.95 or 1));
+    p113.x = p113.x + p113.velX;
+    p113.y = p113.y + p113.velY;
+    p113.onGround = false;
+    p113.onWallFlag = false;
+    local v118 = {
+        x = p113.x + p113.offX,
+        y = p113.y + p113.offY,
+        w = p113.w,
+        h = p113.h
+    };
+
+    if p115.freeAir then
+        p113.prevZeroBounds = {
+            x = v118.x,
+            y = v118.y,
+            w = v118.w,
+            h = v118.h
+        };
+        p113.wasInWater = p113.inWater;
+        p113.inWater = false;
+    else
+        u2.resolveContacts(p113, v118, p115, p114, onGround);
+    end;
+
+    if p113.velX > -u2.MIN_VELX and p113.velX < u2.MIN_VELX then
+        p113.velX = 0;
+    end;
+
+    if p113.velY >= p113.maxFallSpeed then
+        local v119;
+
+        if p113.inWater then
+            v119 = p113.maxFallSpeed / 4;
+        else
+            v119 = p113.maxFallSpeed;
+        end;
+
+        p113.velY = v119;
+    end;
+
+    if p113.onGround then
+        p113.jumps = 0;
+        p113.accelDownMultiplier = 0;
+    end;
+
+    if p113.onWallFlag or p113.prevFrameOnWall then
+        p113.onWallCounter = p113.onWallCounter + 1;
+    end;
+end;
+
+function u2.resolveContacts(p120: any, p121: table, p122: table, p123: number, p124: boolean) -- Line: 357
+    -- upvalues: u2 (copy), bitAt (copy)
+    if math.abs(p120.velX) > 20 or math.abs(p120.velY) > 20 then
+        for _, v in u2.interpolate(p120.prevZeroBounds, p121, 20) do
+            local v125 = {
+                x = v.x,
+                y = v.y,
+                w = v.w,
+                h = v.h
+            };
+            local v126 = u2.testRect(p120, v, p122, "main", true, "solid", math.abs(p120.velX) > 20, math.abs(p120.velY) > 20);
+
+            if p120.velY > 20 then
+                u2.testRect(p120, p121, p122, "g2", true, "platform", false);
+                v126 = u2.testRect(p120, p121, p122, "g3", true, "platform", false);
+            end;
+
+            v125.y = math.ceil(v125.y);
+            local v127;
+
+            if v125.x == v126.x and (v125.y == v126.y and v125.w == v126.w) then
+                v127 = v125.h == v126.h;
+            else
+                v127 = false;
+            end;
+
+            if not v127 then
+                local v128 = v126.y - p120.offY;
+                p120.x = v126.x - p120.offX;
+                p120.y = v128;
+                local y = v126.y;
+                p121.x = v126.x;
+                p121.y = y;
+                break;
+            end;
+        end;
+    end;
+
+    if p124 and (p120.velX ~= 0 and math.floor(p120.y - p120.previousPoint.y + 0.5) == math.floor(p123 + 0.5)) then
+        local v129;
+
+        if p120.velX < 0 then
+            v129 = u2.SLOPE_UP_LEFT;
+        else
+            v129 = u2.SLOPE_UP_RIGHT;
+        end;
+
+        if v129[u2.tileRegion(p122, p121)] or v129[u2.tileRegion(p122, {
+            x = p121.x + 90,
+            y = p121.y,
+            w = p121.w,
+            h = p121.h
+        })] then
+            p121.y = p121.y + 30;
+        end;
+    end;
+
+    local v130 = u2.testRect(p120, p121, p122, "main");
+    local v131 = u2.testRect(p120, v130, p122, "g2", true, "platform");
+    local v132 = u2.testRect(p120, v131, p122, "g3", true, "platform");
+    p120.prevZeroBounds = v132;
+    p120.wasInWater = p120.inWater;
+
+    if p122.masks and not p122.masks.water or (v132.x < 0 or (v132.y < 0 or (v132.x + v132.w > p122.cols * 165 or v132.y + v132.h > p122.rows * 165))) then
+        p120.inWater = false;
+    else
+        local v133 = p122.masks and p122.masks.water;
+
+        if v133 then
+            p120.inWater = bitAt(v133, v132.x, v132.y) or bitAt(v133, v132.x + v132.w, v132.y) or (bitAt(v133, v132.x, v132.y + v132.h) or bitAt(v133, v132.x + v132.w, v132.y + v132.h));
+        else
+            local probe = p122.probe;
+            local x = v132.x;
+            local v134;
+
+            if x >= 0 then
+                v134 = math.floor(x);
+            else
+                v134 = -math.floor(-x);
+            end;
+
+            local y = v132.y;
+            local v135;
+
+            if y >= 0 then
+                v135 = math.floor(y);
+            else
+                v135 = -math.floor(-y);
+            end;
+
+            local v136 = probe("water", v134, v135);
+
+            if not v136 then
+                local probe2 = p122.probe;
+                local v137 = v132.x + v132.w;
+                local v138;
+
+                if v137 >= 0 then
+                    v138 = math.floor(v137);
+                else
+                    v138 = -math.floor(-v137);
+                end;
+
+                local y2 = v132.y;
+                local v139;
+
+                if y2 >= 0 then
+                    v139 = math.floor(y2);
+                else
+                    v139 = -math.floor(-y2);
+                end;
+
+                v136 = probe2("water", v138, v139);
+
+                if not v136 then
+                    local probe3 = p122.probe;
+                    local x2 = v132.x;
+                    local v140;
+
+                    if x2 >= 0 then
+                        v140 = math.floor(x2);
+                    else
+                        v140 = -math.floor(-x2);
+                    end;
+
+                    local v141 = v132.y + v132.h;
+                    local v142;
+
+                    if v141 >= 0 then
+                        v142 = math.floor(v141);
+                    else
+                        v142 = -math.floor(-v141);
+                    end;
+
+                    v136 = probe3("water", v140, v142);
+
+                    if not v136 then
+                        local probe4 = p122.probe;
+                        local v143 = v132.x + v132.w;
+                        local v144;
+
+                        if v143 >= 0 then
+                            v144 = math.floor(v143);
+                        else
+                            v144 = -math.floor(-v143);
+                        end;
+
+                        local v145 = v132.y + v132.h;
+                        local v146;
+
+                        if v145 >= 0 then
+                            v146 = math.floor(v145);
+                        else
+                            v146 = -math.floor(-v145);
+                        end;
+
+                        v136 = probe4("water", v144, v146);
+                    end;
+                end;
+            end;
+
+            p120.inWater = v136;
+        end;
+    end;
+
+    local v147 = v132.y - p120.offY;
+    p120.x = v132.x - p120.offX;
+    p120.y = v147;
+end;
+
+function u2.onWall(p148) -- Line: 404
+    return p148.onWallFlag or p148.prevFrameOnWall;
+end;
+
+function u2.slide(p149: any, p150: number, p151: table) -- Line: 409
+    -- upvalues: u2 (copy)
+    if p149.groundFriction ~= p150 then
+        p149.originalFriction = p149.groundFriction;
+        p149.groundFriction = p150;
+    end;
+
+    if p149.onGround then
+        p149.velX = p149.velX + u2.tileSlope(u2.tileRegion(p151, {
+            x = p149.x + p149.offX,
+            y = p149.y + p149.offY,
+            w = p149.w,
+            h = p149.h
+        })) * 0.03;
+    end;
+end;
+
+function u2.endSlide(p152) -- Line: 418
+    p152.groundFriction = p152.originalFriction;
+end;
+
+local u153 = { "left", "right", "up", "down", "space", "v", "c", "o" };
+local u154 = {
+    attack = true,
+    ["attack stab"] = true,
+    ["attack upward"] = true,
+    ["attack single"] = true,
+    ["attack single stab"] = true,
+    ["attack single multi"] = true,
+    ["attack shield"] = true,
+    ["attack shield upward"] = true,
+    ["attack shield stab"] = true,
+    ["attack magic upward"] = true,
+    ["shoot bow"] = true,
+    ["shoot gun"] = true,
+    ["gun shoot upward"] = true,
+    ["triple shot"] = true,
+    ["rain attack"] = true,
+    ["lunge attack"] = true,
+    ["summon thunder"] = true,
+    ["summon beam"] = true,
+    ["spin attack"] = true,
+    ["ground stab"] = true,
+    ["down stab"] = true,
+    ["up slash"] = true,
+    ["down slash"] = true,
+    ["dash attack"] = true,
+    ["pet attack"] = true,
+    ["pet attack upward"] = true,
+    ["pet attack dual"] = true,
+    ["pet attack dual 2"] = true,
+    ["pet attack shield"] = true,
+    ["pet attack shield 2"] = true,
+    ["pet shoot bow"] = true,
+    ["pet shoot gun"] = true,
+    ["pet dash attack"] = true,
+    ["pet summon forward"] = true
+};
+u2.ATTACK_LABELS = u154;
+local u155 = {
+    standing = true,
+    running = true,
+    jumping = true,
+    dashing = true,
+    gliding = true,
+    ["wall slide"] = false,
+    ["pet standing"] = true,
+    ["pet walking"] = true
+};
+local u156 = {
+    ["pet wall push"] = "pet wall slide",
+    ["pet flap"] = "pet dashing",
+    flap = "dashing",
+    fart = "standing"
+};
+local u157 = {
+    [74] = "running",
+    [229] = "jumping",
+    [636] = "pet dashing",
+    [659] = "pet standing",
+    [793] = "dashing",
+    [816] = "standing",
+    [826] = "standing",
+    [860] = "standing",
+    [896] = "standing",
+    [932] = "standing"
+};
+u2.LOOP_FRAMES = u157;
+u2.BLOCK_FRAME = 857;
+
+function u2.moveSpeedFor(p158: number?) -- Line: 479
+    return 7 + (p158 or 0) / 176;
+end;
+
+function u2.jumpPowerFor(p159: number?) -- Line: 484
+    local v160 = 20 + 0.3 * (p159 or 1);
+
+    if v160 >= 0 then
+        return math.floor(v160);
+    end;
+
+    return -math.floor(-v160);
+end;
+
+function u2.newHero(p161: table) -- Line: 488
+    -- upvalues: u2 (copy), u153 (copy), Clips (copy)
+    local v162 = u2.newBody(p161.x, p161.y);
+    v162.maxJumps = p161.doubleJump and 2 or 1;
+    local v163 = {};
+
+    for _, v in u153 do
+        v163[v] = false;
+    end;
+
+    return {
+        moveDir = 1,
+        scaleX = 1,
+        flaps = 0,
+        jumpedWhileDashing = false,
+        attackCounter = 0,
+        offGroundCounter = 0,
+        flyCounter = 0,
+        jumpWait = 0,
+        sprint = nil,
+        wallPull = nil,
+        dead = false,
+        hurtTicks = 0,
+        guard = false,
+        othersHere = false,
+        energyOk = false,
+        go = v162,
+        moveSpeed = u2.moveSpeedFor(p161.dex),
+        jumpPower = u2.jumpPowerFor(p161.jumpSkill),
+        dashLvl = p161.dashLvl or 1,
+        accelDownLvl = p161.accelDownLvl or 1,
+        accessory = p161.accessory or "nothing",
+        chickenSet = p161.chickenSet == true,
+        level = p161.level or 1,
+        mp = p161.mp or 0,
+        keys = v163,
+        ks = {
+            counter = 0,
+            presses = {}
+        },
+        anim = {
+            label = "standing",
+            playing = true,
+            frame = Clips.standing[1]
+        }
+    };
+end;
+
+local function label(p164, ...) -- Line: 529
+    local label = p164.anim.label;
+
+    for i = 1, select("#", ...) do
+        if label == select(i, ...) then
+            return true;
+        end;
+
+        local _ = i;
+    end;
+
+    return false;
+end;
+
+u2.isLabel = label;
+
+function u2.gotoAndPlay(p165: any, p166: string) -- Line: 540
+    -- upvalues: Clips (copy)
+    local v167 = Clips[p166];
+    p165.anim.label = p166;
+    local v168;
+
+    if v167 then
+        v168 = v167[1];
+    else
+        v168 = p165.anim.frame;
+    end;
+
+    p165.anim.frame = v168;
+    p165.anim.playing = true;
+end;
+
+function u2.gotoAndStop(p169: any, p170: string) -- Line: 546
+    -- upvalues: Clips (copy)
+    local v171 = Clips[p170];
+
+    if p169.anim.label == p170 and not p169.anim.playing then
+        return;
+    end;
+
+    p169.anim.label = p170;
+    local v172;
+
+    if v171 then
+        v172 = v171[1];
+    else
+        v172 = p169.anim.frame;
+    end;
+
+    p169.anim.frame = v172;
+    p169.anim.playing = false;
+end;
+
+function u2.advanceAnim(p173) -- Line: 557
+    -- upvalues: Clips (copy), EnergyOrbs (copy), u2 (copy), u155 (copy), u156 (copy)
+    local anim = p173.anim;
+
+    if not anim.playing then
+        return;
+    end;
+
+    local v174 = Clips[anim.label];
+
+    if not v174 then
+        return;
+    end;
+
+    anim.frame = anim.frame + 1;
+
+    if anim.frame > v174[2] then
+        if v174[2] >= EnergyOrbs.LAST_FRAME then
+            u2.gotoAndPlay(p173, "standing");
+
+            return;
+        end;
+
+        if u155[anim.label] then
+            anim.frame = v174[1];
+
+            return;
+        end;
+
+        if u156[anim.label] then
+            u2.gotoAndPlay(p173, u156[anim.label]);
+
+            return;
+        end;
+
+        anim.frame = v174[2];
+        anim.playing = false;
+    end;
+end;
+
+function u2.isAttacking(p175) -- Line: 585
+    -- upvalues: u154 (copy), Clips (copy)
+    local label2 = p175.anim.label;
+
+    if not u154[label2] then
+        return false;
+    end;
+
+    local v176 = Clips[label2];
+    local playing = p175.anim.playing;
+
+    if not playing then
+        if v176 == nil then
+            playing = false;
+        else
+            playing = p175.anim.frame < v176[2];
+        end;
+    end;
+
+    return playing;
+end;
+
+local function levelMP(p177: number, p178: number) -- Line: 594
+    local v179 = math.max(1, p177) / 100;
+
+    return p178 * math.ceil(v179);
+end;
+
+local function framesSince(p180: any, p181: string) -- Line: 598
+    local presses = p180.ks.presses;
+    local v182 = presses[#presses];
+
+    if v182 and v182.code == p181 then
+        return p180.ks.counter - v182.frame;
+    end;
+
+    return nil;
+end;
+
+u2.JUMP_WAIT = 4;
+u2.CLIMB = 0.045;
+u2.OUTER = 445.50000000000006;
+
+function u2.atOuterWall(p183) -- Line: 621
+    -- upvalues: u2 (copy)
+    local x = p183.go.x;
+    local landWidth = p183.landWidth;
+    local v184;
+
+    if landWidth == nil then
+        v184 = false;
+    else
+        if p183.scaleX > 0 then
+            return landWidth - u2.OUTER < x;
+        end;
+
+        v184 = x < u2.OUTER;
+    end;
+
+    return v184;
+end;
+
+function u2.climbs(p185) -- Line: 625
+    -- upvalues: label (copy), u2 (copy)
+    local go = p185.go;
+    local v186 = p185.scaleX > 0;
+
+    if go.onGround or (go.jumps >= go.maxJumps or not label(p185, "wall slide", "pet wall slide")) then
+        return false;
+    end;
+
+    local v187 = p185.keys[v186 and "left" or "right"];
+    local v188;
+
+    if p185.keys[v186 and "right" or "left"] == true then
+        v188 = not v187 and not u2.atOuterWall(p185);
+    else
+        v188 = false;
+    end;
+
+    return v188;
+end;
+
+function u2.keyDown(p189: any, p190: string, p191: any) -- Line: 635
+    -- upvalues: label (copy), u2 (copy), EnergyOrbs (copy)
+    if p189.keys[p190] then
+        return;
+    end;
+
+    local go = p189.go;
+
+    if p189.dead then
+        p189.keys[p190] = true;
+
+        return;
+    end;
+
+    if p190 == "left" or p190 == "right" then
+        p189.jumpedWhileDashing = false;
+        p189.sprint = nil;
+        local presses = p189.ks.presses;
+        local v192 = presses[#presses];
+        local v193;
+
+        if v192 and v192.code == p190 then
+            v193 = p189.ks.counter - v192.frame;
+        else
+            v193 = nil;
+        end;
+
+        if go.onGround and (label(p189, "running", "standing", "pet walking", "pet standing") and (v193 ~= nil and v193 < 9)) then
+            local mp = p189.mp;
+            local v194 = math.max(1, p189.level) / 100;
+
+            if math.ceil(v194) * 3 <= mp then
+                u2.gotoAndPlay(p189, p189.ridingPet and "pet dashing" or "dashing");
+            end;
+        end;
+    elseif p190 == "up" then
+        if go.jumps < go.maxJumps and not u2.isAttacking(p189) then
+            p189.jumpedWhileDashing = label(p189, "dashing", "pet dashing") or p189.jumpedWhileDashing;
+
+            if label(p189, "wall slide", "pet wall slide") and not go.onGround then
+                go.velY = -0.9 * p189.jumpPower;
+                local v195;
+
+                if u2.climbs(p189) then
+                    v195 = p189.scaleX;
+                else
+                    v195 = nil;
+                end;
+
+                p189.wallPull = v195;
+                go.velX = -0.8 * p189.jumpPower * p189.scaleX;
+            else
+                local v196;
+
+                if go.jumps == 0 then
+                    v196 = -p189.jumpPower;
+                else
+                    v196 = -0.8 * p189.jumpPower;
+                end;
+
+                go.velY = v196;
+            end;
+
+            if p191 and p191.sfx then
+                p191.sfx(p189, "jump");
+            end;
+
+            go.jumps = go.jumps + 1;
+        elseif not go.onGround then
+            p189.jumpWait = u2.JUMP_WAIT + 2;
+        end;
+    elseif p190 == "down" then
+        if not go.onGround then
+            if p189.chickenSet then
+                if p189.flaps < 5 and not (label(p189, "take hit", "pet take hit") or u2.isAttacking(p189)) then
+                    if label(p189, "jumping") then
+                        go.velY = -13;
+                        u2.gotoAndPlay(p189, "flap");
+                        p189.flaps = p189.flaps + 1;
+
+                        if p191 and p191.sfx then
+                            p191.sfx(p189, "wingFlap");
+                        end;
+                    elseif label(p189, "pet jumping") then
+                        go.velY = go.velY - 11;
+                        u2.gotoAndPlay(p189, "pet flap");
+                        p189.flaps = p189.flaps + 1;
+
+                        if p191 and p191.sfx then
+                            p191.sfx(p189, "wingFlap");
+                        end;
+                    end;
+                end;
+            else
+                local v197;
+
+                if go.velY < 0 then
+                    v197 = 0.4 + p189.accelDownLvl / 10;
+                else
+                    v197 = 1 + p189.accelDownLvl / 10;
+                end;
+
+                go.accelDownMultiplier = v197;
+            end;
+        end;
+    elseif p190 == "space" then
+        if p191 and p191.onSpace then
+            p191.onSpace(p189);
+        end;
+    elseif p190 == "c" then
+        if p191 and p191.onC then
+            p191.onC(p189);
+        end;
+    elseif p190 == "o" then
+        if EnergyOrbs.canStart(p189.anim.label, p189.othersHere == true, p189.ridingPet ~= nil, p189.energyOk == true) then
+            u2.gotoAndPlay(p189, EnergyOrbs.LABEL);
+        end;
+    elseif p190 == "k" and (p189.accessory == "monkey tail" and p189.anim.label == "standing") then
+        u2.gotoAndPlay(p189, "fart");
+    end;
+
+    p189.keys[p190] = true;
+    table.insert(p189.ks.presses, {
+        code = p190,
+        frame = p189.ks.counter
+    });
+
+    if #p189.ks.presses > 8 then
+        table.remove(p189.ks.presses, 1);
+    end;
+end;
+
+function u2.keyUp(p198: any, p199: string) -- Line: 718
+    -- upvalues: label (copy), u2 (copy)
+    local go = p198.go;
+
+    if p199 == "left" or p199 == "right" then
+        if p198.sprint == p199 then
+            p198.sprint = nil;
+        end;
+
+        if label(p198, "dashing") then
+            u2.gotoAndPlay(p198, "running");
+        elseif label(p198, "pet dashing") then
+            u2.gotoAndPlay(p198, "pet walking");
+        end;
+    elseif p199 == "up" then
+        local v200 = -(p198.jumpPower / 1.5);
+
+        if go.velY < v200 then
+            go.velY = v200;
+        end;
+
+        if label(p198, "gliding") then
+            go.accelDownMultiplier = 0;
+            u2.gotoAndPlay(p198, "jumping");
+        end;
+    end;
+
+    p198.keys[p199] = false;
+end;
+
+function u2.stepHero(p201: any, p202: table, p203: any) -- Line: 744
+    -- upvalues: u2 (copy), label (copy), EnergyOrbs (copy), u157 (copy)
+    local go = p201.go;
+    local keys = p201.keys;
+    go.counter = go.counter + 1;
+    p201.attackCounter = p201.attackCounter + 1;
+    u2.advanceAnim(p201);
+    p201.offGroundCounter = go.onGround and 0 or p201.offGroundCounter + 1;
+
+    if p203 and p203.onFrame then
+        p203.onFrame(p201);
+    end;
+
+    local accessory = p201.accessory;
+
+    if (accessory == "jet pack" or accessory == "heli pack") and (p201.offGroundCounter > 10 and not p201.ridingPet) and ((accessory == "jet pack" and 80 or 300) > p201.flyCounter and not u2.isAttacking(p201)) then
+        if keys.up then
+            if go.velY < -10 then
+                go.velY = -10;
+            end;
+
+            go.velY = go.velY - (accessory == "jet pack" and 1.2 or 1.05);
+            u2.gotoAndStop(p201, "jumping");
+            p201.flyCounter = p201.flyCounter + 1;
+        else
+            p201.anim.playing = true;
+        end;
+    end;
+
+    if (accessory == "red cape" or (accessory == "wings" or (accessory == "evil wings" or (accessory == "butterfly wings" or accessory == "solar wings")))) and (go.velY > 0 and (keys.up and not (u2.isAttacking(p201) or p201.ridingPet))) then
+        if not label(p201, "gliding") then
+            u2.gotoAndPlay(p201, "gliding");
+        end;
+
+        go.accelDownMultiplier = -0.8;
+        p201.flyCounter = p201.flyCounter + 1;
+
+        if accessory ~= "red cape" and go.counter % 10 == 0 then
+            go.velY = go.velY - 2;
+        end;
+    end;
+
+    if p201.attackCounter > 5 and (keys.v and not (u2.isAttacking(p201) or (p201.ridingPet or label(p201, "block")))) then
+        u2.gotoAndPlay(p201, "block");
+        p201.guard = true;
+    end;
+
+    if label(p201, EnergyOrbs.LABEL) and p201.anim.frame == EnergyOrbs.HOLD_FRAME then
+        p201.anim.playing = not EnergyOrbs.holds(keys.o == true, p201.energyOk == true);
+    end;
+
+    local v204 = u157[p201.anim.frame];
+
+    if v204 then
+        u2.gotoAndPlay(p201, v204);
+    end;
+
+    if go.onGround then
+        p201.flyCounter = 0;
+    end;
+
+    if p201.guard and not label(p201, "block") then
+        p201.guard = false;
+    end;
+
+    if not (p201.dead or label(p201, "ducking", "take hit", "pet take hit", "block")) then
+        local v205 = p201.petSpeed or 0;
+
+        if label(p201, "dashing", "pet dashing") or p201.jumpedWhileDashing then
+            v205 = v205 + p201.moveSpeed * (0.4 + p201.dashLvl / 10);
+
+            if go.counter % 30 == 0 then
+                local mp = p201.mp;
+                local v206 = math.max(1, p201.level) / 100;
+                local v207 = mp - math.ceil(v206) * 3;
+                p201.mp = math.max(0, v207);
+            end;
+        end;
+
+        local v208 = not u2.isAttacking(p201) or not go.onGround and not label(p201, "dash attack", "pet dash attack");
+
+        if keys.right and v208 then
+            p201.moveDir = 1;
+
+            if go.onGround then
+                go.velX = go.velX + (p201.moveSpeed + v205) / 6.5;
+            elseif go.velX < 15 then
+                go.velX = go.velX + (p201.moveSpeed + v205) / 13;
+            end;
+        elseif keys.left and v208 then
+            p201.moveDir = -1;
+
+            if go.onGround then
+                go.velX = go.velX - (p201.moveSpeed + v205) / 6.5;
+            elseif go.velX > -15 then
+                go.velX = go.velX - (p201.moveSpeed + v205) / 13;
+            end;
+        end;
+    end;
+
+    if p201.wallPull then
+        local v209 = p201.wallPull > 0;
+
+        if go.onGround or p201.dead or (not keys[v209 and "right" or "left"] or (keys[v209 and "left" or "right"] or (u2.isAttacking(p201) or (label(p201, "take hit", "pet take hit") or go.velX * p201.wallPull >= p201.moveSpeed)))) then
+            p201.wallPull = nil;
+        else
+            go.velX = go.velX + u2.CLIMB * p201.jumpPower * p201.wallPull;
+        end;
+    end;
+
+    if p203 and (p203.lunge and p203.lunge(p201)) then
+        go.velX = p201.scaleX * 4;
+    end;
+
+    if go.doApplyGravity and (go.wasInWater ~= go.inWater and (not go.onGround and (p203 and p203.sfx))) then
+        p203.sfx(p201, "waterSwish");
+    end;
+
+    local wind = p201.wind;
+
+    if not wind then
+        if p203 then
+            wind = p203.wind;
+        else
+            wind = p203;
+        end;
+    end;
+
+    u2.applyGravity(go, u2.G * (accessory == "pink balloon" and 0.9 or (accessory == "balloon pack" and 0.8 or 1)), p202, wind);
+    local presses = p201.ks.presses;
+    local v210 = presses[#presses];
+
+    if (label(p201, "ducking") or p201.ridingPet) and (keys.down and (v210 and (v210.code == "down" and (v210.frame < go.counter - 1 and go.onGround)))) then
+        go.dropThroughCounter = go.inWater and -5 or 0;
+    end;
+
+    p201.scaleX = p201.moveDir;
+
+    if go.onGround and (u2.onWall(go) and (keys.left or keys.right)) and label(p201, "running", "dashing", "standing", "wall push", "wall slide", "pet walking", "pet dashing", "pet standing", "pet wall push", "pet wall slide") then
+        if p201.ridingPet then
+            if not label(p201, "pet wall push") then
+                u2.gotoAndPlay(p201, "pet wall push");
+            end;
+        else
+            u2.gotoAndStop(p201, "wall push");
+        end;
+    end;
+
+    if go.onGround then
+        if not p201.dead then
+            if p201.sprint then
+                if keys[p201.sprint] and not keys.down then
+                    local mp = p201.mp;
+                    local v211 = math.max(1, p201.level) / 100;
+
+                    if math.ceil(v211) * 3 <= mp and label(p201, "jumping", "pet jumping", "gliding", "flap", "pet flap") then
+                        u2.gotoAndPlay(p201, p201.ridingPet and "pet dashing" or "dashing");
+                    end;
+                end;
+
+                p201.sprint = nil;
+            end;
+
+            if not (u2.isAttacking(p201) or label(p201, "take hit", "pet take hit")) then
+                if keys.down and not p201.ridingPet then
+                    u2.gotoAndStop(p201, "ducking");
+                elseif label(p201, "block") then
+                    p201.anim.playing = not (keys.v and p201.anim.frame == u2.BLOCK_FRAME);
+                elseif not label(p201, "dashing", "pet dashing") then
+                    if p201.ridingPet then
+                        if keys.left or keys.right then
+                            if not (label(p201, "running", "wall push", "pet wall push", "pet walking") or u2.onWall(go)) then
+                                u2.gotoAndPlay(p201, "pet walking");
+                            end;
+                        elseif not label(p201, "pet standing") then
+                            u2.gotoAndPlay(p201, "pet standing");
+                        end;
+                    elseif keys.left or keys.right then
+                        if not label(p201, "running", "wall push") then
+                            u2.gotoAndPlay(p201, "running");
+                        end;
+                    elseif not label(p201, "standing", "fart", EnergyOrbs.LABEL) then
+                        u2.gotoAndPlay(p201, "standing");
+                    end;
+                end;
+            end;
+        end;
+    else
+        if p201.offGroundCounter == 0 and label(p201, "dashing", "pet dashing") then
+            p201.sprint = keys.right and "right" or (keys.left and "left" or nil);
+            p201.jumpedWhileDashing = p201.jumpedWhileDashing or p201.sprint ~= nil;
+        end;
+
+        if p201.ridingPet or not label(p201, "standing", "running", "ducking", "dashing", "wall push", "wall slide", "block") then
+            if p201.ridingPet and label(p201, "pet standing", "pet walking", "pet dashing", "pet wall push", "pet wall slide") then
+                u2.gotoAndStop(p201, "pet jumping");
+            end;
+        else
+            u2.gotoAndPlay(p201, "jumping");
+        end;
+
+        if label(p201, "jumping", "pet jumping") and (u2.onWall(go) and (go.velY > 0 and (go.onWallCounter > 4 and (keys.left or keys.right)))) then
+            if not label(p201, "wall slide") then
+                go.jumps = go.maxJumps - 1;
+            end;
+
+            u2.gotoAndStop(p201, p201.ridingPet and "pet wall slide" or "wall slide");
+            go.accelDownMultiplier = 0;
+        end;
+
+        if label(p201, "wall slide", "pet wall slide") then
+            go.velY = go.velY / 1.2;
+        end;
+
+        if p201.sprint and not label(p201, "jumping", "pet jumping", "gliding", "flap", "pet flap") then
+            p201.sprint = nil;
+        end;
+    end;
+
+    if p203 and p203.checkUnDoneKey then
+        p203.checkUnDoneKey(p201);
+    end;
+
+    local ks = p201.ks;
+    ks.counter = ks.counter + 1;
+
+    if p203 and p203.afterKeys then
+        p203.afterKeys(p201, p202);
+    end;
+
+    if label(p201, "ducking", "dash attack", "pet dash attack") then
+        if go.onGround or label(p201, "dash attack", "pet dash attack") then
+            u2.slide(go, 0.96, p202);
+        end;
+    else
+        u2.endSlide(go);
+    end;
+
+    if go.onGround then
+        p201.flaps = 0;
+    end;
+
+    if not label(p201, "dashing", "pet dashing") and (go.onGround or u2.onWall(go)) then
+        p201.jumpedWhileDashing = false;
+    end;
+end;
+
+function u2.bouncePad(p212: any, p213: number, p214: number) -- Line: 955
+    local v215 = {
+        x = p212.x + p212.offX,
+        y = p212.y + p212.offY,
+        w = p212.w,
+        h = p212.h
+    };
+    local v216;
+
+    if v215.x < p213 + 165 and (p213 < v215.x + v215.w and v215.y < p214 + 165) then
+        v216 = p214 < v215.y + v215.h;
+    else
+        v216 = false;
+    end;
+
+    if not (p212.onGround and (v216 and v215.y + v215.h - 10 < p214 + 25)) then
+        return false;
+    end;
+
+    p212.velY = p212.velY - 32;
+
+    return true;
+end;
+
+function u2.bouncePads(p217: any, p218: any, p219: function?) -- Line: 968
+    -- upvalues: u2 (copy)
+    if p218 then
+        p218 = p218.bouncePads;
+    end;
+
+    if not p218 then
+        return;
+    end;
+
+    for i = #p218, 1, -1 do
+        local v220 = p218[i];
+        local v221;
+
+        if u2.bouncePad(p217, v220.x, v220.y) and p219 then
+            p219(v220);
+            v221 = i;
+        else
+            v221 = i;
+        end;
+    end;
+end;
+
+u2.PIPE_SPEED = 20;
+
+function u2.pipes(p222: any, p223: any, p224: function?) -- Line: 986
+    -- upvalues: u2 (copy)
+    if p223 then
+        p223 = p223.pipes;
+    end;
+
+    if not p223 or #p223 == 0 then
+        return;
+    end;
+
+    if not p222.pipe then
+        for _, v in p223 do
+            local v225 = v.ix * 165 + 40;
+            local v226 = v.iy * 165 + 70;
+            local v227 = nil;
+
+            if v225 <= p222.x and p222.x < v225 + 88 then
+                v227 = v.kind == "top" and (p222.onGround and (v226 <= p222.y + 50 and p222.y + 50 < v226 + 25)) and 1 or (v.kind == "bottom" and (p222.velY < 0 and (v226 <= p222.y - 50 and p222.y - 50 < v226 + 25)) and -1 or v227);
+            end;
+
+            if v227 then
+                local v228 = v.iy * 165 + 76;
+                p222.x = v.ix * 165 + 78;
+                p222.y = v228;
+                p222.doApplyGravity = false;
+                p222.pipe = v227;
+
+                if p224 then
+                    p224(false, p222.x, p222.y, p222.x, p222.y);
+                end;
+
+                break;
+            end;
+        end;
+    end;
+
+    local pipe = p222.pipe;
+
+    if not pipe then
+        return;
+    end;
+
+    p222.y = p222.y + pipe * u2.PIPE_SPEED;
+
+    for _, v in p223 do
+        local v229 = v.ix * 165;
+        local v230 = v.iy * 165;
+
+        if v229 <= p222.x and (p222.x < v229 + 165 and (v230 <= p222.y and p222.y < v230 + 165)) then
+            return;
+        end;
+    end;
+
+    local x = p222.x;
+    local y = p222.y;
+    p222.y = p222.y + pipe * 10;
+    p222.velX = 0;
+    p222.velY = pipe < 0 and -20 or 10;
+    p222.doApplyGravity = true;
+    p222.pipe = nil;
+
+    if p224 then
+        p224(true, x, y, p222.x, p222.y);
+    end;
+end;
+
+function u2.knockback(p231: any, p232: number) -- Line: 1036
+    p231.velX = p231.velX + p232 * 4;
+end;
+
+function u2.hazardKnockback(p233: any, p234: number) -- Line: 1039
+    p233.velX = p233.velX + -p234 * 3;
+end;
+
+function u2.offMap(p235: any, p236: number) -- Line: 1044
+    local v237;
+
+    if p236 > 2 then
+        v237 = p235.y > p236 * 165 + 500;
+    else
+        v237 = false;
+    end;
+
+    return v237;
+end;
+
+return u2;

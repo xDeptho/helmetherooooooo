@@ -1,0 +1,106 @@
+-- Decompiled with Potassium's decompiler.
+
+local u1 = {
+    STAGE_W = 950,
+    STAGE_H = 700,
+    DEAD_X0 = 285,
+    DEAD_X1 = 665,
+    DEAD_Y0 = 245,
+    DEAD_Y1 = 455,
+    SNAP_X = 475,
+    SNAP_Y = 449,
+    HEADROOM = 140,
+    TALL = table.freeze({
+        [30] = 330,
+        [107] = 335,
+        [142] = 410
+    })
+};
+
+function u1.deadZone(p2: number?, p3: number?) -- Line: 31
+    -- upvalues: u1 (copy)
+    local v4 = p2 or u1.STAGE_W;
+    local v5 = p3 or u1.STAGE_H;
+
+    return math.round(v4 * 30 / 100), math.round(v4 * 70 / 100), math.round(v5 * 35 / 100), math.round(v5 * 65 / 100);
+end;
+
+local function clampToMap(p6: number, p7: number, p8: number, p9: number, p10: number, p11: number, p12: number, p13: number?, p14: number?) -- Line: 37
+    -- upvalues: u1 (copy)
+    local v15;
+
+    if p10 <= p8 then
+        v15 = math.clamp(p6, 0, p8 - p10);
+    else
+        v15 = math.floor((p8 - p10) / 2);
+    end;
+
+    local v16;
+
+    if p11 <= p9 then
+        v16 = p9 - p11;
+    else
+        v16 = math.floor(p9 - p11);
+    end;
+
+    if p14 and p12 < p14 then
+        p7 = math.min(p7, p12 - p14);
+    end;
+
+    local math_min_ret = math.min(0, v16, p12 - (p14 or u1.HEADROOM), p13 or 0);
+
+    return v15, math.clamp(p7, math_min_ret, v16);
+end;
+
+function u1.snap(p17: number, p18: number, p19: number, p20: number, p21: number?, p22: number?, p23: number?) -- Line: 52
+    -- upvalues: u1 (copy), clampToMap (copy)
+    local v24 = p21 or u1.STAGE_W;
+    local v25 = p22 or u1.STAGE_H;
+
+    return clampToMap(math.floor(p17 - u1.SNAP_X), math.floor(p18 - u1.SNAP_Y), p19, p20, v24, v25, math.floor(p18), nil, p23);
+end;
+
+function u1.follow(p26: number, p27: number, p28: number, p29: number, p30: number, p31: number, p32: number?, p33: number?, p34: boolean?, p35: number?) -- Line: 60
+    -- upvalues: u1 (copy), clampToMap (copy)
+    local v36 = p32 or u1.STAGE_W;
+    local v37 = p33 or u1.STAGE_H;
+    local v38;
+
+    if p34 then
+        v38 = tonumber;
+    else
+        v38 = math.floor;
+    end;
+
+    local v39;
+
+    if p34 then
+        v39 = tonumber;
+    else
+        v39 = math.ceil;
+    end;
+
+    local v40, v41, v42, v43 = u1.deadZone(v36, v37);
+    local v44 = p28 - p26;
+    local v45 = p29 - p27;
+
+    if v44 < v40 then
+        p26 = v38(p28 - v40);
+    elseif v41 < v44 then
+        p26 = v39(p28 - v41);
+    end;
+
+    local v46;
+
+    if v45 < v42 then
+        v46 = v38(p29 - v42);
+    elseif v43 < v45 then
+        v46 = v39(p29 - v43);
+    else
+        v46 = p27;
+    end;
+
+    return clampToMap(p26, v46, p30, p31, v36, v37, v38(p29), p27, p35);
+end;
+
+return table.freeze(u1);

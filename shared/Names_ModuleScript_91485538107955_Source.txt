@@ -1,0 +1,158 @@
+-- Decompiled with Potassium's decompiler.
+
+local u1 = {
+    THINGS = table.freeze({
+        ["indian wand"] = "spirit wand",
+        ["oriental hat"] = "bamboo hat",
+        ["pet oriental hat"] = "pet bamboo hat",
+        ["mexican shirt"] = "fiesta shirt",
+        ["mexican pants"] = "fiesta pants",
+        ["cyro armor"] = "cryo armor",
+        ["cyro helmet"] = "cryo helmet",
+        ["cyro legs"] = "cryo legs",
+        ["cyro boot"] = "cryo boot",
+        ["cyro shield"] = "cryo shield",
+        ["cyro thorn blade"] = "cryo thorn blade",
+        ["cyro x force"] = "cryo x force",
+        ["pet cyro helmet"] = "pet cryo helmet",
+        sythe = "scythe",
+        ["fallen queens spectre"] = "fallen queen\'s scepter",
+        ["flame coy"] = "flame koi",
+        ["mushroom coy"] = "mushroom koi",
+        ["rayon gun"] = "ray gun",
+        ["item vendor"] = "vending machine",
+        ["frosting trident"] = "frost trident",
+        ["beat trench coat"] = "beat-up trench coat",
+        ["beat cargo pants"] = "beat-up cargo pants",
+        ["apollos helmet"] = "apollo\'s helmet",
+        ["apollos armor"] = "apollo\'s armor",
+        ["apollos armor legs"] = "apollo\'s armor legs",
+        ["rich mans bow"] = "rich man\'s bow",
+        ["natures staff"] = "nature\'s staff",
+        ["natures bow"] = "nature\'s bow",
+        ["angels wings bow"] = "angel\'s wings bow",
+        ["guardians warhammer"] = "guardian\'s warhammer",
+        ["demons fury"] = "demon\'s fury",
+        ["captains rapier"] = "captain\'s rapier",
+        ["thors hammer"] = "thor\'s hammer",
+        ["reapers scythe"] = "reaper\'s scythe",
+        ["frosters bow"] = "froster\'s bow",
+        ["mystic tribal bow"] = "mystical tribal bow",
+        ["skullcrusher gun"] = "skull crusher gun"
+    }),
+    PETS = table.freeze({
+        Ritardo = "Dozer",
+        Odiot = "Bruiser",
+        Moronicus = "Brutonicus",
+        Roblost = "Robolt"
+    })
+};
+
+function u1.of(p2) -- Line: 45
+    -- upvalues: u1 (copy)
+    if type(p2) ~= "string" then
+        return p2;
+    end;
+
+    local v3 = u1.THINGS[p2] or u1.PETS[p2];
+
+    if v3 then
+        return v3;
+    end;
+
+    if string.sub(p2, 1, 6) ~= "shiny " then
+        return p2;
+    end;
+
+    local v4 = u1.THINGS[string.sub(p2, 7)];
+
+    if v4 then
+        return "shiny " .. v4;
+    end;
+
+    return p2;
+end;
+
+local u5 = {};
+
+for _, v in { u1.THINGS, u1.PETS } do
+    for i, v2 in v do
+        table.insert(u5, { i, v2 });
+    end;
+end;
+
+table.sort(u5, function(p6, p7) -- Line: 66
+    if #p6[1] == #p7[1] then
+        return p6[1] < p7[1];
+    end;
+
+    return #p6[1] > #p7[1];
+end);
+
+local function capital(p8: string) -- Line: 70
+    return string.upper((string.sub(p8, 1, 1))) .. string.sub(p8, 2);
+end;
+
+local function swap(p9: string, p10: string, u11: string) -- Line: 74
+    return string.gsub(p9, "%f[%w]" .. p10 .. "(s?)%f[^%w]", function(p12: string) -- Line: 75
+        -- upvalues: u11 (copy)
+        return u11 .. p12;
+    end);
+end;
+
+local u13 = {};
+local u14 = 0;
+
+function u1.within(p15) -- Line: 82
+    -- upvalues: u13 (ref), u5 (copy), u1 (copy), u14 (ref)
+    if type(p15) ~= "string" or p15 == "" then
+        return p15;
+    end;
+
+    local v16 = u13[p15];
+
+    if v16 then
+        return v16;
+    end;
+
+    local v17 = p15;
+
+    for _, v in u5 do
+        local u18 = v[2];
+        local string_gsub_ret = string.gsub(p15, "%f[%w]" .. v[1] .. "(s?)%f[^%w]", function(p19: string) -- Line: 75
+            -- upvalues: u18 (copy)
+            return u18 .. p19;
+        end);
+
+        if u1.PETS[v[1]] then
+            local string_lower_ret = string.lower(v[1]);
+            local string_lower_ret2 = string.lower(v[2]);
+            p15 = string.gsub(string_gsub_ret, "%f[%w]" .. string_lower_ret .. "(s?)%f[^%w]", function(p20: string) -- Line: 75
+                -- upvalues: string_lower_ret2 (copy)
+                return string_lower_ret2 .. p20;
+            end);
+        else
+            local v21 = v[1];
+            local v22 = string.upper((string.sub(v21, 1, 1))) .. string.sub(v21, 2);
+            local v23 = v[2];
+            local u24 = string.upper((string.sub(v23, 1, 1))) .. string.sub(v23, 2);
+            p15 = string.gsub(string_gsub_ret, "%f[%w]" .. v22 .. "(s?)%f[^%w]", function(p25: string) -- Line: 75
+                -- upvalues: u24 (copy)
+                return u24 .. p25;
+            end);
+        end;
+    end;
+
+    u14 = u14 + 1;
+
+    if u14 > 2000 then
+        u13 = {};
+        u14 = 1;
+    end;
+
+    u13[v17] = p15;
+
+    return p15;
+end;
+
+return u1;

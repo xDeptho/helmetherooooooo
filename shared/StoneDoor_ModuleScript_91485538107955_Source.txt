@@ -1,0 +1,35 @@
+-- Decompiled with Potassium's decompiler.
+
+local u1 = {
+    AREA = 157,
+    PORTAL = 2,
+    BEHIND = 158,
+    SIGNS = table.freeze({ "sun", "cactus", "skull", "scorpion", "worm" }),
+    LENGTH = 4,
+    DOOR = table.freeze({ 6518, 1986 }),
+    STONE_Y = 1988,
+    STONES = table.freeze({ 5880, 5990, 6100, 6210, 6320 }),
+    ROCKS = table.freeze({
+        [153] = table.freeze({ 4800, 1654, 1 }),
+        [155] = table.freeze({ 2950, 1159, 2 }),
+        [156] = table.freeze({ 5530, 1324, 3 }),
+        [157] = table.freeze({ 3560, 664, 4 })
+    }),
+    REACH = table.freeze({ 700, 420 })
+};
+
+function u1.inReach(p2: number, p3: number, p4: number) -- Line: 22
+    -- upvalues: u1 (copy)
+    local v5 = u1.STONES[p2];
+    local v6;
+
+    if v5 == nil or math.abs(p3 - v5) > u1.REACH[1] then
+        v6 = false;
+    else
+        v6 = math.abs(p4 - u1.STONE_Y) <= u1.REACH[2];
+    end;
+
+    return v6;
+end;
+
+return u1;

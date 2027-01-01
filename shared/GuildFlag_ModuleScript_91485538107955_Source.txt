@@ -1,0 +1,342 @@
+-- Decompiled with Potassium's decompiler.
+
+local u1 = {
+    SHAPES = table.freeze({ "Classic", "Square", "Swallowtail", "Pennant", "Tattered", "Scalloped" }),
+    SIGNS = table.freeze({ "Letters", "Mushroom", "Helmet", "Sword", "Skull", "Crown", "Star", "Goo", "Flame", "Moon", "Wing", "Paw", "Bolt", "Spider" }),
+    OWN = table.freeze({
+        [14] = true
+    }),
+    COLORS = table.freeze({ {
+            name = "Red",
+            hex = 13837868
+        }, {
+            name = "Orange",
+            hex = 15760414
+        }, {
+            name = "Gold",
+            hex = 16238123
+        }, {
+            name = "Green",
+            hex = 3843642
+        }, {
+            name = "Teal",
+            hex = 2006678
+        }, {
+            name = "Sky",
+            hex = 6472959
+        }, {
+            name = "Blue",
+            hex = 2971862
+        }, {
+            name = "Purple",
+            hex = 8667336
+        }, {
+            name = "Pink",
+            hex = 15891135
+        }, {
+            name = "Brown",
+            hex = 9066032
+        }, {
+            name = "White",
+            hex = 16777215
+        }, {
+            name = "Black",
+            hex = 3421246
+        } }),
+    LETTERS = 1,
+    FIRST = table.freeze({ 1, 1, 1, 12 }),
+    PLACES = 10
+};
+
+local function within(p2: any, p3: number, p4: number) -- Line: 30
+    local v5;
+
+    if type(p2) == "number" and (p2 == math.floor(p2) and p3 <= p2) then
+        v5 = p2 <= p4;
+    else
+        v5 = false;
+    end;
+
+    return v5;
+end;
+
+function u1.letters(p6) -- Line: 36
+    local v7 = {};
+    local v8 = "";
+
+    for i in string.gmatch(string.upper((tostring(p6 or ""))), "[%w]+") do
+        table.insert(v7, i);
+        v8 = v8 .. i;
+    end;
+
+    if #v8 <= 4 then
+        return v8;
+    end;
+
+    if #v7 == 1 then
+        return string.sub(v8, 1, 1);
+    end;
+
+    local v9 = "";
+
+    for i = 1, math.min(3, #v7) do
+        v9 = v9 .. string.sub(v7[i], 1, 1);
+        local _ = i;
+    end;
+
+    return v9;
+end;
+
+function u1.read(p10, p11) -- Line: 57
+    -- upvalues: u1 (copy)
+    if type(p10) == "table" then
+        local v12 = p10[1];
+        local v13 = #u1.SHAPES;
+        local v14;
+
+        if type(v12) == "number" and (v12 == math.floor(v12) and v12 >= 1) then
+            v14 = v12 <= v13;
+        else
+            v14 = false;
+        end;
+
+        if v14 then
+            local v15 = p10[2];
+            local v16 = #u1.SIGNS;
+            local v17;
+
+            if type(v15) == "number" and (v15 == math.floor(v15) and v15 >= 0) then
+                v17 = v15 <= v16;
+            else
+                v17 = false;
+            end;
+
+            if v17 then
+                local v18 = p10[3];
+                local v19 = #u1.COLORS;
+                local v20;
+
+                if type(v18) == "number" and (v18 == math.floor(v18) and v18 >= 1) then
+                    v20 = v18 <= v19;
+                else
+                    v20 = false;
+                end;
+
+                if v20 then
+                    local v21 = p10[4];
+                    local v22 = #u1.COLORS;
+                    local v23;
+
+                    if type(v21) == "number" and (v21 == math.floor(v21) and v21 >= 1) then
+                        v23 = v21 <= v22;
+                    else
+                        v23 = false;
+                    end;
+
+                    if v23 and (p10[2] == 0 or p10[3] ~= p10[4]) then
+                        local v24 = {
+                            p10[1],
+                            p10[2],
+                            p10[3],
+                            p10[2] == 0 and 1 or p10[4]
+                        };
+
+                        if p11 ~= nil and p10[2] == u1.LETTERS then
+                            v24.text = u1.letters(p11);
+                        end;
+
+                        return v24;
+                    end;
+                end;
+            end;
+        end;
+    end;
+
+    return nil;
+end;
+
+function u1.ranked(p25: table?, p26: any) -- Line: 70
+    -- upvalues: u1 (copy)
+    if p25 then
+        local PLACES = u1.PLACES;
+        local v27;
+
+        if type(p26) == "number" and (p26 == math.floor(p26) and p26 >= 1) then
+            v27 = p26 <= PLACES;
+        else
+            v27 = false;
+        end;
+
+        if not v27 then
+            p26 = nil;
+        end;
+
+        p25.place = p26;
+    end;
+
+    return p25;
+end;
+
+local u28 = { 16765500, 13885160, 14916188 };
+
+function u1.medal(p29: number) -- Line: 79
+    -- upvalues: u28 (copy)
+    return Color3.fromHex(("%06X"):format(u28[p29] or 9412788));
+end;
+
+function u1.onGold(p30: number) -- Line: 84
+    return (p30 == 2 or (p30 == 3 or p30 == 11)) and 12 or p30;
+end;
+
+function u1.same(p31, p32) -- Line: 88
+    if type(p31) ~= "table" or type(p32) ~= "table" then
+        return p31 == p32;
+    end;
+
+    if p31[1] ~= p32[1] then
+        return false;
+    end;
+
+    if p31[2] ~= p32[2] then
+        return false;
+    end;
+
+    if p31[3] == p32[3] then
+        return p31[4] == p32[4];
+    end;
+
+    return false;
+end;
+
+function u1.color(p33: number) -- Line: 100
+    -- upvalues: u1 (copy)
+    local v34 = u1.COLORS[p33];
+
+    if v34 then
+        return Color3.fromHex(("%06X"):format(v34.hex));
+    end;
+
+    return Color3.new(1, 1, 1);
+end;
+
+function u1.words(p35) -- Line: 106
+    -- upvalues: u1 (copy)
+    local function color(p36: number, p37: boolean) -- Line: 107
+        -- upvalues: u1 (ref)
+        local string_lower_ret = string.lower(u1.COLORS[p36].name);
+
+        if not p37 then
+            return string_lower_ret;
+        end;
+
+        if string.find(string_lower_ret, "^[aeiou]") then
+            return "an " .. string_lower_ret;
+        end;
+
+        return "a " .. string_lower_ret;
+    end;
+
+    local string_lower_ret = string.lower(u1.COLORS[p35[3]].name);
+    local v38;
+
+    if string.find(string_lower_ret, "^[aeiou]") then
+        v38 = "an " .. string_lower_ret;
+    else
+        v38 = "a " .. string_lower_ret;
+    end;
+
+    local v39 = ("%s %s flag"):format(v38, string.lower(u1.SHAPES[p35[1]]));
+
+    if p35[2] == 0 then
+        return v39;
+    end;
+
+    if p35[2] == u1.LETTERS then
+        return ("%s with %s letters"):format(v39, (string.lower(u1.COLORS[p35[4]].name)));
+    end;
+
+    local string_lower_ret2 = string.lower(u1.COLORS[p35[4]].name);
+    local v40;
+
+    if string.find(string_lower_ret2, "^[aeiou]") then
+        v40 = "an " .. string_lower_ret2;
+    else
+        v40 = "a " .. string_lower_ret2;
+    end;
+
+    return ("%s with %s %s"):format(v39, v40, string.lower(u1.SIGNS[p35[2]]));
+end;
+
+u1.SHEET = "packed/hd300_guild_flags.png";
+u1.SHEETS = table.freeze({
+    [14] = "packed/hd800_flag_spider.png"
+});
+u1.STEPS = 6;
+
+function u1.clothAt(p41: number, p42: number) -- Line: 125
+    -- upvalues: u1 (copy)
+    return {
+        p42 % u1.STEPS * 54,
+        (p41 - 1) * 48,
+        54,
+        48
+    };
+end;
+
+function u1.signAt(p43: number) -- Line: 128
+    -- upvalues: u1 (copy)
+    return u1.SHEETS[p43] and { 0, 0, 28, 28 } or {
+        (p43 - 2) * 28,
+        #u1.SHAPES * 48,
+        28,
+        28
+    };
+end;
+
+function u1.wave(p44: number, u45: number, p46: number?) -- Line: 136
+    -- upvalues: u1 (copy)
+    local u47 = p46 == 1 and 0.45 or 1;
+
+    local function at(p48: number) -- Line: 138
+        -- upvalues: u47 (copy), u45 (copy), u1 (ref)
+        return u47 * (p48 * 3.4 + 1.2) * math.min(1, p48 * 5) * math.sin(6.283185307179586 * (p48 * 1.15 - u45 / u1.STEPS));
+    end;
+
+    local v49 = u47 * (p44 * 3.4 + 1.2) * math.min(1, p44 * 5) * math.sin(6.283185307179586 * (p44 * 1.15 - u45 / u1.STEPS));
+    local v50 = p44 + 0.1;
+    local v51 = u47 * (v50 * 3.4 + 1.2) * math.min(1, v50 * 5) * math.sin(6.283185307179586 * (v50 * 1.15 - u45 / u1.STEPS));
+    local v52 = p44 - 0.1;
+
+    return v49, (v51 - u47 * (v52 * 3.4 + 1.2) * math.min(1, v52 * 5) * math.sin(6.283185307179586 * (v52 * 1.15 - u45 / u1.STEPS))) / 8.8;
+end;
+
+u1.POLE_AT = table.freeze({
+    54 * u1.STEPS + 1,
+    0,
+    14,
+    92
+});
+u1.POLE = table.freeze({ -7, -112, 14, 92 });
+u1.CLOTH = table.freeze({ -49, -109, 54, 48 });
+local u53 = { { 0.48, 0.8, 34, 24 }, { 0.5, 0.95, 37, 24 }, { 0.4, 0.92, 29, 24 }, { 0.31, 0.7, 22, 20 }, { 0.42, 0.92, 32, 24 }, { 0.5, 0.86, 37, 23 } };
+
+function u1.sign(p54: number, p55: number) -- Line: 153
+    -- upvalues: u53 (copy), u1 (copy)
+    local v56 = u53[p54];
+    local v57, v58 = u1.wave(v56[1], p55, p54);
+    local v59 = 1 - v56[1] * 44;
+    local v60 = 28 * v56[2];
+    local math_atan_ret = math.atan(v58);
+
+    return v59, (p54 == 6 and 0.44 or 0.5) * 30 + -100 + v57, v60, -math.deg(math_atan_ret);
+end;
+
+function u1.lettersBox(p61: number) -- Line: 158
+    -- upvalues: u53 (copy)
+    return u53[p61][3], u53[p61][4];
+end;
+
+u1.MEDAL = table.freeze({ -1, -102, 19 });
+u1.BACK = table.freeze({ -6, 46, -9 });
+
+return u1;

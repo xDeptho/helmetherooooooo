@@ -1,0 +1,242 @@
+-- Decompiled with Potassium's decompiler.
+
+local Gen = game:GetService("ReplicatedStorage"):WaitForChild("HHShared"):WaitForChild("Gen");
+local PetAnchors = require(Gen:WaitForChild("PetAnchors"));
+local Atlas = require(Gen:WaitForChild("Atlas"));
+local PetStats = require(Gen:WaitForChild("PetStats"));
+local u2 = {
+    SHEET = "items_pets_bodies",
+    NO_HELMET = 2,
+    NO_SHOE = 24,
+    HELMET_X = table.freeze({ 3, 0, -3, 0, 5, 2, 4, 7, 8, 6, 9, 8, 11, 9, 8, 7, 5, 2, 2, 6, 5, 4, 6, 13, 7, 2, 8, 4, 5, 6, 6, 5, 12, 9, 12, 4, 3, 2 }),
+    HELMET_Y = table.freeze({ 0, 0, 3, -8, -3, 4, -3, 1, -3, -10, -21, -1, 4, 0, -4, -4, -6, -6, -23, 0, -4, -5, -1, -9, -11, -5, -1, -8, -10, -12, -5, 0, -1, -1, 0, -12, -11, -7 }),
+
+    exists = function(p1: string) -- Line: 24, Name: exists
+        -- upvalues: PetStats (copy)
+        return PetStats.types[p1] ~= nil;
+    end
+};
+
+local function anchors(p3: string) -- Line: 28
+    -- upvalues: PetAnchors (copy)
+    return PetAnchors[string.gsub(string.lower(p3), "%s+", "")];
+end;
+
+local function record(p4: string) -- Line: 33
+    -- upvalues: Atlas (copy), u2 (copy)
+    return Atlas.sheets[u2.SHEET][p4];
+end;
+
+function u2.textures(p5: string) -- Line: 38
+    -- upvalues: Atlas (copy), u2 (copy)
+    local string_lower_ret = string.lower(p5);
+    local v6 = string_lower_ret .. " body";
+    local v7 = {
+        head = string_lower_ret .. " head",
+        leg = string_lower_ret .. " leg"
+    };
+
+    if not Atlas.sheets[u2.SHEET][v6] then
+        v6 = nil;
+    end;
+
+    v7.body = v6;
+
+    return v7;
+end;
+
+function u2.frames(p8: string) -- Line: 44
+    -- upvalues: PetAnchors (copy)
+    local v9 = PetAnchors[string.gsub(string.lower(p8), "%s+", "")];
+
+    return #v9.headX, v9.walkFrame - 1;
+end;
+
+function u2.pose(p10: string, p11: number, p12: number) -- Line: 57
+    -- upvalues: PetAnchors (copy), u2 (copy)
+    local v13 = PetAnchors[string.gsub(string.lower(p10), "%s+", "")];
+    local v14 = p11 + 1;
+    local v15 = #v13.bodyX > 1;
+    local v16 = v13.headX[v14] or 0;
+    local v17 = v13.headY[v14] or 0;
+
+    return {
+        headX = v16,
+        headY = v17,
+        helmetX = v16 + v13.helmetOffsetX + (u2.HELMET_X[p12] or 0) + 2,
+        helmetY = v17 + v13.helmetOffsetY + (u2.HELMET_Y[p12] or 0) - 2,
+        helmetScale = v13.helmetScale,
+        leftX = v13.leftLegX[v14] or 0,
+        leftY = v13.leftLegY[v14] or 0,
+        leftRot = v13.leftLegRotation[v14] or 0,
+        rightX = v13.rightLegX[v14] or 0,
+        rightY = v13.rightLegY[v14] or 0,
+        rightRot = v13.rightLegRotation[v14] or 0,
+        bodyX = v15 and (v13.bodyX[v14] or 0) or 0,
+        bodyY = v15 and (v13.bodyY[v14] or 0) or 0,
+        bodyScaleX = v15 and (v13.bodyScaleX[v14] or 1) or 1,
+        bodyScaleY = v15 and (v13.bodyScaleY[v14] or 1) or 1,
+        shoeX = v13.shoePlaceX + 7,
+        shoeY = v13.shoePlaceY - 3
+    };
+end;
+
+local u18 = {};
+
+function u2.box(p19: string) -- Line: 77
+    -- upvalues: u18 (copy), u2 (copy), Atlas (copy)
+    local v20 = u18[p19];
+
+    if not v20 then
+        local u21 = (1 / 0);
+        local u22 = (1 / 0);
+        local u23 = (-1 / 0);
+        local u24 = (-1 / 0);
+
+        local function add(p25: number, p26: number, p27: number, p28: number) -- Line: 81
+            -- upvalues: u21 (ref), u22 (ref), u23 (ref), u24 (ref)
+            local math_min_ret = math.min(u21, p25);
+            local math_min_ret2 = math.min(u22, p26);
+            u21 = math_min_ret;
+            u22 = math_min_ret2;
+            local math_max_ret = math.max(u23, p25 + p27);
+            local math_max_ret2 = math.max(u24, p26 + p28);
+            u23 = math_max_ret;
+            u24 = math_max_ret2;
+        end;
+
+        local v29 = u2.pose(p19, 0, u2.NO_HELMET);
+        local v30 = u2.textures(p19);
+        local v31 = Atlas.sheets[u2.SHEET][v30.head];
+        local v32 = Atlas.sheets[u2.SHEET][v30.leg];
+        local v33 = Atlas.sheets[u2.SHEET]["pet none helmet"];
+        local v34 = Atlas.sheets[u2.SHEET]["none shoe"];
+
+        for _, v in {
+            { v29.leftX, v29.leftY, v29.leftRot },
+            { v29.rightX, v29.rightY, v29.rightRot }
+        } do
+            local math_rad_ret = math.rad(v[3]);
+            local math_cos_ret = math.cos(math_rad_ret);
+            local math_rad_ret2 = math.rad(v[3]);
+            local math_sin_ret = math.sin(math_rad_ret2);
+
+            local function corners(p35: number, p36: number, p37: number, p38: number) -- Line: 92
+                -- upvalues: v (copy), math_cos_ret (copy), math_sin_ret (copy), u21 (ref), u22 (ref), u23 (ref), u24 (ref)
+                for _, v2 in {
+                    { p35, p36 },
+                    { p35 + p37, p36 },
+                    { p35, p36 + p38 },
+                    { p35 + p37, p36 + p38 }
+                } do
+                    local v39 = v[1] + v2[1] * math_cos_ret - v2[2] * math_sin_ret;
+                    local v40 = v[2] + v2[1] * math_sin_ret + v2[2] * math_cos_ret;
+                    local math_min_ret = math.min(u21, v39);
+                    local math_min_ret2 = math.min(u22, v40);
+                    u21 = math_min_ret;
+                    u22 = math_min_ret2;
+                    local math_max_ret = math.max(u23, v39 + 0);
+                    local math_max_ret2 = math.max(u24, v40 + 0);
+                    u23 = math_max_ret;
+                    u24 = math_max_ret2;
+                end;
+            end;
+
+            corners(-v32[3], -v32[4], v32[7], v32[8]);
+            corners(v29.shoeX - v34[7], v29.shoeY, v34[7], v34[8]);
+        end;
+
+        if v30.body then
+            local v41 = Atlas.sheets[u2.SHEET][v30.body];
+            local v42 = v29.bodyX - v41[3] * v29.bodyScaleX;
+            local v43 = v29.bodyY - v41[4] * v29.bodyScaleY;
+            local v44 = v41[7] * v29.bodyScaleX;
+            local v45 = v41[8] * v29.bodyScaleY;
+            u21 = math.min(u21, v42);
+            u22 = math.min(u22, v43);
+            u23 = math.max(u23, v42 + v44);
+            u24 = math.max(u24, v43 + v45);
+        end;
+
+        local v46 = v29.headX - v31[3];
+        local v47 = v29.headY - v31[4];
+        local v48 = v31[7];
+        local v49 = v31[8];
+        u21 = math.min(u21, v46);
+        u22 = math.min(u22, v47);
+        u23 = math.max(u23, v46 + v48);
+        u24 = math.max(u24, v47 + v49);
+        local v50 = v29.helmetX - v33[3];
+        local v51 = v29.helmetY - v33[4];
+        local v52 = v33[7] * v29.helmetScale;
+        local v53 = v33[8] * v29.helmetScale;
+        u21 = math.min(u21, v50);
+        u22 = math.min(u22, v51);
+        u23 = math.max(u23, v50 + v52);
+        u24 = math.max(u24, v51 + v53);
+        v20 = {
+            u21,
+            u22,
+            u23 - u21,
+            u24 - u22
+        };
+        u18[p19] = v20;
+    end;
+
+    return v20[1], v20[2], v20[3], v20[4];
+end;
+
+function u2.clock(p54: string) -- Line: 117
+    -- upvalues: u2 (copy)
+    local v55, v56 = u2.frames(p54);
+
+    return {
+        frame = 0,
+        playing = false,
+        type = p54,
+        total = v55,
+        walk = v56
+    };
+end;
+
+function u2.setType(p57: table, p58: string) -- Line: 124
+    -- upvalues: u2 (copy)
+    p57.type = p58;
+    local v59, v60 = u2.frames(p58);
+    p57.total = v59;
+    p57.walk = v60;
+
+    if p57.frame >= p57.total then
+        p57.frame = 0;
+    end;
+end;
+
+function u2.next(p61: table) -- Line: 132
+    p61.frame = p61.frame >= p61.total - 1 and 0 or p61.frame + 1;
+end;
+
+function u2.walking(p62: table) -- Line: 136
+    return p62.frame >= p62.walk;
+end;
+
+function u2.step(p63: table, p64: boolean, p65: boolean, p66: boolean) -- Line: 141
+    -- upvalues: u2 (copy)
+    if p64 and (p63.frame < p63.walk + 1 and not p66) then
+        p63.frame = p63.walk;
+        p63.playing = true;
+    elseif not p64 and p63.frame >= p63.walk - 1 or p66 then
+        p63.frame = 0;
+        p63.playing = true;
+    end;
+
+    if p65 and u2.walking(p63) then
+        u2.next(p63);
+        u2.next(p63);
+    end;
+
+    if p63.playing then
+        u2.next(p63);
+    end;
+end;
+
+return u2;

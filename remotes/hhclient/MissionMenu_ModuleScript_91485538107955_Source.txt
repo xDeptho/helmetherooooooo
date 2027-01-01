@@ -1,0 +1,1411 @@
+-- Decompiled with Potassium's decompiler.
+
+local ReplicatedStorage = game:GetService("ReplicatedStorage");
+local UserInputService = game:GetService("UserInputService");
+local HHShared = ReplicatedStorage:WaitForChild("HHShared");
+local Balance = require(HHShared:WaitForChild("Balance"));
+local ItemTexts = require(HHShared:WaitForChild("ItemTexts"));
+local ListScroll = require(HHShared:WaitForChild("ListScroll"));
+local Pointer = require(script.Parent.Pointer);
+local Ui = require(script.Parent.Ui);
+local Art = require(script.Parent.Art);
+local Stage = require(script.Parent.Stage);
+local SheetUi = require(script.Parent.SheetUi);
+local ListTouch = require(script.Parent.ListTouch);
+local BitmapText = require(script.Parent.BitmapText);
+local GameWindow = require(script.Parent.GameWindow);
+local InviteMenu = require(script.Parent.InviteMenu);
+local CodeMenu = require(script.Parent.CodeMenu);
+local NewsMenu = require(script.Parent.NewsMenu);
+local PollMenu = require(script.Parent.PollMenu);
+local Crowns = require(script.Parent.Crowns);
+local LeaderMenu = require(script.Parent.LeaderMenu);
+local TitleKit = require(script.Parent.TitleKit);
+local WindowKit = require(script.Parent.WindowKit);
+local u1 = {
+    X = 475,
+    Y = 300,
+    SHEET = "item menu",
+    ROWS = 32,
+    PANEL = { -265, -208 },
+    STEP = 33,
+    LIST_X = -30,
+    LIST_START = -12,
+    LIST_LAST = -705,
+    MASK = { -260, -173, 460, 361 },
+    BOUNDS = { -265, -212, 244, 283 },
+    KNOB_X = 208,
+    DARK_GREEN = Color3.fromRGB(0, 136, 0),
+    FORMATS = {
+        qualityOff = {
+            size = 20
+        },
+        desc = {
+            size = 13,
+            hAlign = "left",
+            vAlign = "top",
+            leading = -3
+        },
+        daily = {
+            size = 20,
+            hAlign = "left"
+        },
+        count = {
+            size = 20,
+            hAlign = "right"
+        },
+        head = {
+            size = 18
+        }
+    },
+    SHOWN = 11
+};
+
+function u1.rows(p2: table?) -- Line: 75
+    -- upvalues: u1 (copy)
+    local v3 = {};
+    local v4;
+
+    if p2 and #p2 > 0 then
+        v4 = #p2;
+    else
+        v4 = u1.ROWS;
+    end;
+
+    for i = 1, v4 do
+        local v5;
+
+        if p2 then
+            v5 = p2[i];
+        else
+            v5 = p2;
+        end;
+
+        local v6;
+
+        if v5 == nil then
+            v6 = false;
+        else
+            v6 = v5.started == true;
+        end;
+
+        local v7 = {
+            active = v6,
+            mark = v6 and (v5.done and "checkmark" or "x mark") or nil
+        };
+        local v8;
+
+        if v5 == nil then
+            v8 = nil;
+        else
+            v8 = not v6 and "????" or v5.name;
+        end;
+
+        v7.text = v8;
+        local v9;
+
+        if v6 then
+            v9 = v5.name;
+        else
+            v9 = nil;
+        end;
+
+        v7.name = v9;
+        local v10;
+
+        if v6 then
+            v10 = v5.desc;
+        else
+            v10 = nil;
+        end;
+
+        v7.desc = v10;
+        local v11;
+
+        if v6 then
+            v11 = v5.worth;
+        else
+            v11 = nil;
+        end;
+
+        v7.worth = v11;
+        local v12;
+
+        if v6 then
+            v12 = v5.pays;
+        else
+            v12 = nil;
+        end;
+
+        v7.pays = v12;
+        local v13;
+
+        if v5 and not v6 then
+            v13 = v5.where;
+        else
+            v13 = nil;
+        end;
+
+        v7.where = v13;
+        local v14;
+
+        if v5 and not v6 then
+            v14 = v5.first;
+        else
+            v14 = nil;
+        end;
+
+        v7.first = v14;
+        v3[i] = v7;
+        local _ = i;
+    end;
+
+    return v3;
+end;
+
+u1.NONE = "Talk to the people you meet: some of them have a mission for you.";
+
+function u1.hint(p15: table) -- Line: 99
+    if p15.first then
+        return ("First finish \"%s\"."):format(p15.first);
+    end;
+
+    return not p15.where and "Not found yet. Travel to new places and talk to everybody you meet!" or ("Somebody at %s needs your help. Go and talk to the people there."):format(p15.where);
+end;
+
+function u1.current(p16: table) -- Line: 109
+    for i, v in p16 do
+        if v.active and v.mark == "x mark" then
+            return i;
+        end;
+    end;
+
+    return nil;
+end;
+
+function u1.begun(p17: table?, p18: table?) -- Line: 119
+    for i, v in p17 and (p18 or {}) or {} do
+        local v19 = p17[i];
+
+        if v.started and not (v.done or v19 and v19.started) then
+            return i;
+        end;
+    end;
+
+    return nil;
+end;
+
+function u1.knobFor(p20: number, p21: number?) -- Line: 130
+    -- upvalues: u1 (copy), ListScroll (copy)
+    local SHOWN = u1.SHOWN;
+    local math_clamp_ret = math.clamp((p20 - 1 - (SHOWN - 1) / 2) / ((p21 or u1.ROWS) - SHOWN), 0, 1);
+
+    return ListScroll.TOP + math_clamp_ret * (ListScroll.BOTTOM - ListScroll.TOP);
+end;
+
+function u1.selectedTexts(p22: table) -- Line: 138
+    -- upvalues: u1 (copy), Balance (copy), Crowns (copy)
+    if not p22.active then
+        return p22.text or "", u1.hint(p22);
+    end;
+
+    local v23 = not p22.pays and "" or (", but %d levels at most%s"):format(Balance.MAX_LEVELS_AT_ONCE, p22.mark == "checkmark" and "" or ": " .. Crowns.commas(p22.pays) .. "xp for you now");
+
+    return p22.name or "", tostring(p22.desc or "") .. " (" .. Crowns.commas(p22.worth or 0) .. "xp" .. v23 .. ")";
+end;
+
+function u1.items(p24: any, p25: number?) -- Line: 148
+    -- upvalues: u1 (copy)
+    local v26 = {};
+
+    if p24 then
+        local v27 = #(p24.rows or {});
+        table.insert(v26, {
+            head = "day"
+        });
+
+        for i = 1, v27 do
+            table.insert(v26, {
+                daily = i
+            });
+            local _ = i;
+        end;
+
+        if v27 > 0 then
+            table.insert(v26, {
+                all = true
+            });
+
+            if p24.poll then
+                table.insert(v26, {
+                    poll = true
+                });
+            end;
+
+            if p24.calendar then
+                table.insert(v26, {
+                    calendar = true
+                });
+            end;
+
+            if p24.invite then
+                table.insert(v26, {
+                    invite = true
+                });
+            end;
+
+            if p24.updates then
+                table.insert(v26, {
+                    news = true
+                });
+            end;
+
+            if p24.codes then
+                table.insert(v26, {
+                    code = true
+                });
+            end;
+        end;
+
+        if p24.week then
+            table.insert(v26, {
+                head = "week"
+            });
+            table.insert(v26, {
+                week = true
+            });
+        end;
+
+        table.insert(v26, {
+            head = "story"
+        });
+    end;
+
+    for i = 1, p25 or u1.ROWS do
+        table.insert(v26, {
+            story = i
+        });
+        local _ = i;
+    end;
+
+    if p24 and p24.badges then
+        table.insert(v26, {
+            head = "badges"
+        });
+
+        for i = 1, #p24.badges do
+            table.insert(v26, {
+                badge = i
+            });
+            local _ = i;
+        end;
+    end;
+
+    return v26;
+end;
+
+function u1.last(p28: number) -- Line: 192
+    -- upvalues: u1 (copy)
+    return u1.LIST_START - (p28 - u1.SHOWN) * u1.STEP;
+end;
+
+function u1.headText(p29: string, p30: any, p31: number) -- Line: 196
+    -- upvalues: LeaderMenu (copy), Balance (copy)
+    if p29 == "story" then
+        return "STORY MISSIONS";
+    end;
+
+    if p29 == "badges" then
+        return "BADGES - EACH PAYS ONCE";
+    end;
+
+    if p29 == "week" then
+        return ("THIS WEEK\'S MISSION - A NEW ONE IN %s"):format(string.upper(LeaderMenu.span(p31)));
+    end;
+
+    if #(p30.rows or {}) == 0 then
+        return ("NEW MISSIONS EVERY DAY FROM LEVEL %d ON"):format(Balance.DAILY.from);
+    end;
+
+    return ("TODAY\'S MISSIONS - NEW ONES IN %s"):format(string.upper(LeaderMenu.span(p31)));
+end;
+
+function u1.today(p32) -- Line: 210
+    local v33 = 0;
+    local v34 = nil;
+
+    for i, v in p32 and p32.rows or {} do
+        if v.done then
+            v33 = v33 + 1;
+        elseif not v34 then
+            v34 = i;
+        end;
+    end;
+
+    return v33, v34;
+end;
+
+function u1.dailyTexts(p35) -- Line: 223
+    -- upvalues: Crowns (copy)
+    return p35.name, ("%s %s: %s XP and $%s."):format(p35.desc, p35.done and "You got" or "Reward", Crowns.commas(p35.xp), Crowns.commas(p35.coins));
+end;
+
+function u1.weekTexts(p36) -- Line: 227
+    -- upvalues: Crowns (copy)
+    return p36.name, ("%s %s: %s XP, $%s and %d minutes of double XP."):format(p36.desc, p36.done and "You got" or "Reward", Crowns.commas(p36.xp), Crowns.commas(p36.coins), p36.minutes);
+end;
+
+function u1.badgeTexts(p37) -- Line: 231
+    -- upvalues: Crowns (copy)
+    return p37.name, ("%s %s: $%s."):format(p37.desc, p37.done and "It paid you" or "Reward", Crowns.commas(p37.coins));
+end;
+
+function u1.calendarText(p38) -- Line: 235
+    -- upvalues: Balance (copy)
+    if p38.ready then
+        return ("Calendar: open day %d!"):format((p38.n or 0) + 1);
+    end;
+
+    return ("Calendar: %d of %d open"):format(p38.n or 0, #Balance.CALENDAR);
+end;
+
+function u1.allTexts(p39) -- Line: 238
+    -- upvalues: Balance (copy)
+    local DAILY = Balance.DAILY;
+    local v40 = tonumber(p39.full) or 0;
+    local v41 = ("Finish all of today\'s missions and you get %d minutes of double XP on top."):format(DAILY.minutes);
+
+    for _, v in DAILY.titles do
+        if v40 < v[1] then
+            return "All of them", ("%s Do that on %d days and \"%s\" stands under your name. You have %d."):format(v41, v[1], v[2], v40);
+        end;
+    end;
+
+    return "All of them", ("%s You did it on %d days."):format(v41, v40);
+end;
+
+function u1.panelY(p42: number) -- Line: 250
+    -- upvalues: u1 (copy)
+    return -158 + (p42 - 1) * u1.STEP;
+end;
+
+function u1.markY(p43: number) -- Line: 253
+    -- upvalues: u1 (copy)
+    return -144 + (p43 - 1) * u1.STEP;
+end;
+
+function u1.textY(p44: number) -- Line: 256
+    -- upvalues: u1 (copy)
+    return -156 + (p44 - 1) * u1.STEP;
+end;
+
+local u45 = nil;
+local u46 = nil;
+local u47 = nil;
+local u48 = 0;
+local u49 = 0;
+u1.onCalendar = nil;
+local u50 = nil;
+local u51 = nil;
+local u52 = false;
+local u53 = nil;
+
+local function touchScreen() -- Line: 274
+    -- upvalues: UserInputService (copy)
+    return UserInputService.PreferredInput == Enum.PreferredInput.Touch;
+end;
+
+local function hex(p54: number) -- Line: 278
+    local Color3_fromRGB = Color3.fromRGB;
+    local bit32_rshift_ret = bit32.rshift(p54, 16);
+    local bit32_rshift_ret2 = bit32.rshift(p54, 8);
+
+    return Color3_fromRGB(bit32_rshift_ret, bit32.band(bit32_rshift_ret2, 255), (bit32.band(p54, 255)));
+end;
+
+local function text(p55) -- Line: 282
+    -- upvalues: u1 (copy), BitmapText (copy), Ui (copy)
+    local v56 = u1.FORMATS[p55.fmt];
+    local v57 = p55.color or Color3.fromRGB(255, 255, 255);
+    local v58 = BitmapText.new({
+        font = "stats",
+        name = p55.name,
+        x = p55.x,
+        y = p55.y,
+        width = p55.w,
+        height = p55.h,
+        size = v56.size,
+        hAlign = v56.hAlign or "center",
+        vAlign = v56.vAlign or "center",
+        leading = v56.leading,
+        color = v57,
+        zIndex = p55.z,
+        parent = p55.parent
+    });
+
+    if v58 then
+        if p55.text then
+            v58:setText(p55.text);
+        end;
+
+        return v58;
+    end;
+
+    local label = Ui.label;
+    local v59 = {
+        Name = p55.name,
+        Position = UDim2.fromOffset(p55.x, p55.y),
+        Size = UDim2.fromOffset(p55.w, p55.h),
+        Text = p55.text or "",
+        TextSize = v56.size * 0.8,
+        Font = Ui.FONT,
+        TextColor3 = v57,
+        ZIndex = p55.z,
+        Parent = p55.parent
+    };
+    local v60;
+
+    if v56.hAlign == "left" then
+        v60 = Enum.TextXAlignment.Left;
+    elseif v56.hAlign == "right" then
+        v60 = Enum.TextXAlignment.Right;
+    else
+        v60 = Enum.TextXAlignment.Center;
+    end;
+
+    v59.TextXAlignment = v60;
+    local v61;
+
+    if v56.vAlign == "top" then
+        v61 = Enum.TextYAlignment.Top;
+    else
+        v61 = Enum.TextYAlignment.Center;
+    end;
+
+    v59.TextYAlignment = v61;
+    local u62 = label(v59);
+
+    return {
+        box = u62,
+
+        setText = function(p63, p64) -- Line: 303, Name: setText
+            -- upvalues: u62 (copy)
+            u62.Text = p64;
+        end
+    };
+end;
+
+local function setTexture(p65: any, p66: string) -- Line: 309
+    -- upvalues: SheetUi (copy), u1 (copy)
+    local v67, v68, v69 = SheetUi.rect(u1.SHEET, p66);
+
+    if not v67 then
+        p65.Image = "";
+        p65.BackgroundTransparency = 0;
+        p65.BackgroundColor3 = Color3.fromRGB(70, 70, 70);
+
+        return;
+    end;
+
+    p65.Image = v67;
+    p65.ImageRectOffset = v68;
+    p65.ImageRectSize = v69;
+    p65.BackgroundTransparency = 1;
+end;
+
+local function centredMark(p70: string, p71: number, p72: number, p73: number, p74: userdata) -- Line: 326
+    -- upvalues: Art (copy), u1 (copy), SheetUi (copy)
+    local v75 = Art.atlasFrame(u1.SHEET, p70);
+    local v76 = v75 and (v75[1] or 20) or 20;
+    local v77 = v75 and (v75[2] or 20) or 20;
+
+    if v75 then
+        v76 = v75[7] or v76;
+    end;
+
+    if v75 then
+        v77 = v75[8] or v77;
+    end;
+
+    return SheetUi.image({
+        name = "check_image",
+        sheet = u1.SHEET,
+        texture = p70,
+        x = p71 - v76 / 2 + (v75 and (-v75[5] or 0) or 0),
+        y = p72 - v77 / 2 + (v75 and -v75[6] or 0),
+        z = p73,
+        parent = p74
+    });
+end;
+
+local function placeList(p78: any, p79: boolean?) -- Line: 336
+    -- upvalues: Ui (copy), u1 (copy)
+    Ui.glide(p78.list, UDim2.fromOffset(u1.LIST_X - u1.MASK[1], p78.listY - u1.MASK[2]), p79);
+end;
+
+local function placeKnob(p80: any, p81: boolean?) -- Line: 340
+    -- upvalues: SheetUi (copy), u1 (copy), Ui (copy)
+    local v82 = SheetUi.size(u1.SHEET, "scroll");
+    Ui.glide(p80.knob, UDim2.fromOffset(u1.KNOB_X - 15 + v82.X / 2, p80.knobY - 19 + v82.Y / 2), p81);
+end;
+
+local function ends(p83) -- Line: 346
+    -- upvalues: u1 (copy)
+    return u1.LIST_START, u1.last(#p83.items);
+end;
+
+local function scrollTo(p84: any, p85: number, p86: boolean?) -- Line: 350
+    -- upvalues: ListScroll (copy), ends (copy), SheetUi (copy), u1 (copy), Ui (copy)
+    p84.knobY = ListScroll.clampKnob(p85);
+    p84.listY = ListScroll.y(p84.knobY, ends(p84));
+    local v87 = SheetUi.size(u1.SHEET, "scroll");
+    Ui.glide(p84.knob, UDim2.fromOffset(u1.KNOB_X - 15 + v87.X / 2, p84.knobY - 19 + v87.Y / 2), p86);
+    Ui.glide(p84.list, UDim2.fromOffset(u1.LIST_X - u1.MASK[1], p84.listY - u1.MASK[2]), p86);
+end;
+
+local function windowY(p88: any, p89: number) -- Line: 357
+    -- upvalues: Stage (copy)
+    local v90 = Stage.pixels() * p88.window.scale.Scale;
+
+    return (p89 - p88.window.content.AbsolutePosition.Y) / math.max(v90, 0.01);
+end;
+
+local function stopDrag(p91) -- Line: 362
+    for _, v in p91.dragConns or {} do
+        v:Disconnect();
+    end;
+
+    p91.dragConns = nil;
+end;
+
+local function startKnobDrag(u92: any, u93: userdata) -- Line: 369
+    -- upvalues: stopDrag (copy), Stage (copy), ListScroll (copy), ends (copy), SheetUi (copy), u1 (copy), Ui (copy), Pointer (copy), u45 (ref)
+    stopDrag(u92);
+    local Y = u93.Position.Y;
+    local v94 = Stage.pixels() * u92.window.scale.Scale;
+    local v95 = (Y - u92.window.content.AbsolutePosition.Y) / math.max(v94, 0.01);
+    u92.knobY = ListScroll.clampKnob(v95);
+    u92.listY = ListScroll.y(u92.knobY, ends(u92));
+    local v96 = SheetUi.size(u1.SHEET, "scroll");
+    Ui.glide(u92.knob, UDim2.fromOffset(u1.KNOB_X - 15 + v96.X / 2, u92.knobY - 19 + v96.Y / 2), nil);
+    Ui.glide(u92.list, UDim2.fromOffset(u1.LIST_X - u1.MASK[1], u92.listY - u1.MASK[2]), nil);
+    u92.dragConns = { Pointer.Changed:Connect(function(p97) -- Line: 373
+            -- upvalues: u45 (ref), u92 (copy), u93 (copy), Stage (ref), ListScroll (ref), ends (ref), SheetUi (ref), u1 (ref), Ui (ref)
+            if u45 == u92 and (p97 == u93 or p97.UserInputType == Enum.UserInputType.MouseMovement) then
+                local v98 = u92;
+                local v99 = u92;
+                local Y2 = p97.Position.Y;
+                local v100 = Stage.pixels() * v99.window.scale.Scale;
+                local v101 = (Y2 - v99.window.content.AbsolutePosition.Y) / math.max(v100, 0.01);
+                v98.knobY = ListScroll.clampKnob(v101);
+                v98.listY = ListScroll.y(v98.knobY, ends(v98));
+                local v102 = SheetUi.size(u1.SHEET, "scroll");
+                Ui.glide(v98.knob, UDim2.fromOffset(u1.KNOB_X - 15 + v102.X / 2, v98.knobY - 19 + v102.Y / 2), nil);
+                Ui.glide(v98.list, UDim2.fromOffset(u1.LIST_X - u1.MASK[1], v98.listY - u1.MASK[2]), nil);
+            end;
+        end), Pointer.Ended:Connect(function(p103) -- Line: 378
+            -- upvalues: u93 (copy), stopDrag (ref), u92 (copy), u45 (ref), ListScroll (ref), u1 (ref), ends (ref), SheetUi (ref), Ui (ref)
+            if p103 == u93 or p103.UserInputType == Enum.UserInputType.MouseButton1 then
+                stopDrag(u92);
+
+                if u45 == u92 then
+                    local v104 = u92;
+                    local v105 = ListScroll.settle(u92.knobY, u1.STEP, ends(u92));
+                    v104.knobY = ListScroll.clampKnob(v105);
+                    v104.listY = ListScroll.y(v104.knobY, ends(v104));
+                    local v106 = SheetUi.size(u1.SHEET, "scroll");
+                    Ui.glide(v104.knob, UDim2.fromOffset(u1.KNOB_X - 15 + v106.X / 2, v104.knobY - 19 + v106.Y / 2), true);
+                    Ui.glide(v104.list, UDim2.fromOffset(u1.LIST_X - u1.MASK[1], v104.listY - u1.MASK[2]), true);
+                end;
+            end;
+        end) };
+end;
+
+local function startTouchDrag(u107: any, u108: userdata) -- Line: 389
+    -- upvalues: stopDrag (copy), Pointer (copy), u45 (ref), Stage (copy), ListScroll (copy), ends (copy), SheetUi (copy), u1 (copy), Ui (copy)
+    stopDrag(u107);
+    local Y = u108.Position.Y;
+    u107.dragConns = { Pointer.Changed:Connect(function(p109) -- Line: 393
+            -- upvalues: u45 (ref), u107 (copy), u108 (copy), Stage (ref), Y (ref), ListScroll (ref), ends (ref), SheetUi (ref), u1 (ref), Ui (ref)
+            if u45 == u107 and p109 == u108 then
+                local v110 = Stage.pixels() * u107.window.scale.Scale;
+                local v111 = (p109.Position.Y - Y) / math.max(v110, 0.01);
+                Y = p109.Position.Y;
+                u107.listY = ListScroll.touch(u107.listY, v111, ends(u107));
+                u107.knobY = ListScroll.knob(u107.listY, ends(u107));
+                local v112 = u107;
+                local v113 = SheetUi.size(u1.SHEET, "scroll");
+                Ui.glide(v112.knob, UDim2.fromOffset(u1.KNOB_X - 15 + v113.X / 2, v112.knobY - 19 + v113.Y / 2), nil);
+                local v114 = u107;
+                Ui.glide(v114.list, UDim2.fromOffset(u1.LIST_X - u1.MASK[1], v114.listY - u1.MASK[2]), nil);
+            end;
+        end), Pointer.Ended:Connect(function(p115) -- Line: 404
+            -- upvalues: u108 (copy), stopDrag (ref), u107 (copy), u45 (ref), ListScroll (ref), u1 (ref), ends (ref), SheetUi (ref), Ui (ref)
+            if p115 == u108 then
+                stopDrag(u107);
+
+                if u45 == u107 then
+                    local v116 = u107;
+                    local v117 = ListScroll.settle(u107.knobY, u1.STEP, ends(u107));
+                    v116.knobY = ListScroll.clampKnob(v117);
+                    v116.listY = ListScroll.y(v116.knobY, ends(v116));
+                    local v118 = SheetUi.size(u1.SHEET, "scroll");
+                    Ui.glide(v116.knob, UDim2.fromOffset(u1.KNOB_X - 15 + v118.X / 2, v116.knobY - 19 + v118.Y / 2), true);
+                    Ui.glide(v116.list, UDim2.fromOffset(u1.LIST_X - u1.MASK[1], v116.listY - u1.MASK[2]), true);
+                end;
+            end;
+        end) };
+end;
+
+local function mark(p119: any, p120: number, p121: string?) -- Line: 415
+    -- upvalues: centredMark (copy), u1 (copy)
+    local v122 = p119.rowUi[p120];
+
+    if v122.mark and v122.marked ~= p121 then
+        v122.mark:Destroy();
+        v122.mark = nil;
+    end;
+
+    if p121 and not v122.mark then
+        v122.mark = centredMark(p121, 196, u1.markY(p120), 3, p119.list);
+    end;
+
+    v122.marked = p121;
+end;
+
+local function write(p123: any, p124: number) -- Line: 428
+    -- upvalues: u1 (copy), u47 (ref), u49 (ref), u48 (ref), mark (copy), ItemTexts (copy), InviteMenu (copy), Balance (copy), PollMenu (copy), NewsMenu (copy), CodeMenu (copy)
+    local v125 = p123.items[p124];
+    local v126 = p123.rowUi[p124];
+
+    if v125.head then
+        local v127;
+
+        if v125.head == "week" then
+            v127 = u49;
+        else
+            v127 = u48;
+        end;
+
+        v126.text:setText(u1.headText(v125.head, u47, v127 - os.clock()));
+
+        return;
+    end;
+
+    if v125.week then
+        local week = u47.week;
+        v126.text:setText(week.name);
+        v126.count:setText(week.done and "" or ("%d / %d"):format(week.have, week.need));
+        mark(p123, p124, week.done and "checkmark" or "x mark");
+
+        return;
+    end;
+
+    if v125.badge then
+        local v128 = u47.badges[v125.badge];
+        v126.text:setText(v128.name);
+        v126.count:setText(v128.done and "" or ItemTexts.shortPrice(v128.coins));
+        mark(p123, p124, v128.done and "checkmark" or "x mark");
+
+        return;
+    end;
+
+    if v125.calendar then
+        v126.text:setText(u1.calendarText(u47.calendar));
+        v126.count:setText("");
+        mark(p123, p124, not u47.calendar.ready and "checkmark" or nil);
+
+        return;
+    end;
+
+    if not v125.invite then
+        if v125.poll then
+            local v129, v130 = PollMenu.row(u47.poll);
+            v126.text:setText(v129);
+            v126.count:setText("");
+            mark(p123, p124, u47.poll.mine and not v130 and "checkmark" or nil);
+
+            if v126.button then
+                v126.button.Visible = v130;
+
+                return;
+            end;
+        else
+            if v125.news then
+                v126.text:setText(NewsMenu.ITEM);
+                v126.count:setText("");
+
+                return;
+            end;
+
+            if v125.code then
+                v126.text:setText(CodeMenu.ROW);
+                v126.count:setText("");
+
+                return;
+            end;
+
+            if v125.daily then
+                local v131 = u47.rows[v125.daily];
+                v126.text:setText(v131.name);
+                v126.count:setText(v131.done and "" or ("%d / %d"):format(v131.have, v131.need));
+                mark(p123, p124, v131.done and "checkmark" or "x mark");
+
+                return;
+            end;
+
+            if v125.all then
+                local v132 = u1.today(u47);
+                v126.text:setText(("All of them: %d minutes of double XP"):format(Balance.DAILY.minutes));
+                v126.count:setText(v132 == #u47.rows and "" or ("%d / %d"):format(v132, #u47.rows));
+                mark(p123, p124, v132 == #u47.rows and "checkmark" or "x mark");
+            end;
+        end;
+
+        return;
+    end;
+
+    local v133, v134 = InviteMenu.row(u47.invite);
+    local v135 = #u47.invite.names >= Balance.REFERRAL.most;
+    v126.text:setText(v133);
+    v126.count:setText(v135 and "" or v134);
+    mark(p123, p124, v135 and "checkmark" or nil);
+end;
+
+local function clickPanel(p136: any, p137: number) -- Line: 480
+    -- upvalues: u1 (copy), InviteMenu (copy), PollMenu (copy), NewsMenu (copy), CodeMenu (copy), SheetUi (copy), u47 (ref)
+    local v138 = p136.items[p137];
+
+    if v138.calendar then
+        if u1.onCalendar then
+            u1.onCalendar();
+        end;
+
+        return;
+    end;
+
+    if v138.invite then
+        InviteMenu.open();
+
+        return;
+    end;
+
+    if v138.poll then
+        PollMenu.open();
+
+        return;
+    end;
+
+    if v138.news then
+        NewsMenu.open();
+
+        return;
+    end;
+
+    if v138.code then
+        CodeMenu.open();
+
+        return;
+    end;
+
+    for _, v in p136.rowUi do
+        if v.panel then
+            local panel = v.panel;
+            local v139, v140, v141 = SheetUi.rect(u1.SHEET, "mission panel_00");
+
+            if v139 then
+                panel.Image = v139;
+                panel.ImageRectOffset = v140;
+                panel.ImageRectSize = v141;
+                panel.BackgroundTransparency = 1;
+            else
+                panel.Image = "";
+                panel.BackgroundTransparency = 0;
+                panel.BackgroundColor3 = Color3.fromRGB(70, 70, 70);
+            end;
+        end;
+
+        v.selected = false;
+    end;
+
+    local v142, v143;
+
+    if v138.week then
+        v142, v143 = u1.weekTexts(u47.week);
+    elseif v138.badge then
+        v142, v143 = u1.badgeTexts(u47.badges[v138.badge]);
+    elseif v138.daily then
+        v142, v143 = u1.dailyTexts(u47.rows[v138.daily]);
+    elseif v138.all then
+        v142, v143 = u1.allTexts(u47);
+    else
+        v142, v143 = u1.selectedTexts(p136.rows[v138.story]);
+    end;
+
+    p136.missionText:setText(v142);
+    p136.descText:setText(v143);
+    local panel = p136.rowUi[p137].panel;
+    local v144, v145, v146 = SheetUi.rect(u1.SHEET, "mission panel_01");
+
+    if v144 then
+        panel.Image = v144;
+        panel.ImageRectOffset = v145;
+        panel.ImageRectSize = v146;
+        panel.BackgroundTransparency = 1;
+    else
+        panel.Image = "";
+        panel.BackgroundTransparency = 0;
+        panel.BackgroundColor3 = Color3.fromRGB(70, 70, 70);
+    end;
+
+    p136.rowUi[p137].selected = true;
+    p136.selected = p137;
+end;
+
+local function build() -- Line: 525
+    -- upvalues: GameWindow (copy), Stage (copy), u1 (copy), UserInputService (copy), u46 (ref), u47 (ref), ListScroll (copy), SheetUi (copy), ListTouch (copy), startKnobDrag (copy), text (copy), TitleKit (copy), write (copy), clickPanel (copy), mark (copy), PollMenu (copy), WindowKit (copy), CodeMenu (copy), Ui (copy), u45 (ref), startTouchDrag (copy), u53 (ref), ends (copy), u51 (ref), Pointer (copy), stopDrag (copy)
+    local u147 = GameWindow.new({
+        name = "MissionMenu",
+        parent = Stage.menus,
+        x = u1.X,
+        y = u1.Y,
+        bounds = u1.BOUNDS
+    });
+    local content = u147.content;
+    local v148 = UserInputService.PreferredInput == Enum.PreferredInput.Touch;
+    local v149 = u1.rows(u46);
+    local u150 = {
+        window = u147,
+        rows = v149,
+        items = u1.items(u47, #v149),
+        rowUi = {},
+        listY = u1.LIST_START,
+        knobY = ListScroll.TOP
+    };
+    SheetUi.image({
+        texture = "mission menu panel",
+        name = "panel_image",
+        z = 1,
+        active = true,
+        sheet = u1.SHEET,
+        x = u1.PANEL[1],
+        y = u1.PANEL[2],
+        parent = content
+    });
+    SheetUi.button({
+        up = "x_btn_00",
+        over = "x_btn_01",
+        name = "x_btn",
+        x = 226,
+        y = -193,
+        pivotX = 30,
+        pivotY = 19,
+        z = 2,
+        sheet = u1.SHEET,
+        parent = content,
+
+        onClick = function() -- Line: 537, Name: onClick
+            -- upvalues: u147 (copy)
+            u147:close();
+        end
+    });
+    u150.knob = SheetUi.button({
+        up = "scroll",
+        name = "scroll_btn",
+        pivotX = 15,
+        pivotY = 19,
+        z = 3,
+        sheet = u1.SHEET,
+        x = u1.KNOB_X,
+        y = u150.knobY,
+        parent = content
+    });
+    ListTouch.grip(u150.knob, function(p151) -- Line: 542
+        -- upvalues: u147 (copy), startKnobDrag (ref), u150 (copy)
+        if (p151.UserInputType == Enum.UserInputType.MouseButton1 or p151.UserInputType == Enum.UserInputType.Touch) and u147.focused then
+            startKnobDrag(u150, p151);
+        end;
+    end);
+    local MASK = u1.MASK;
+    local Frame = Instance.new("Frame");
+    Frame.Name = "mask_canvas";
+    Frame.BackgroundTransparency = 1;
+    Frame.BorderSizePixel = 0;
+    Frame.ClipsDescendants = true;
+    Frame.Position = UDim2.fromOffset(MASK[1], MASK[2]);
+    Frame.Size = UDim2.fromOffset(MASK[3], MASK[4]);
+    Frame.ZIndex = 4;
+    Frame.Parent = content;
+    local Frame2 = Instance.new("Frame");
+    Frame2.Name = "itemScrollList";
+    Frame2.BackgroundTransparency = 1;
+    Frame2.BorderSizePixel = 0;
+    Frame2.Size = UDim2.fromOffset(0, 0);
+    Frame2.Parent = Frame;
+    u150.list = Frame2;
+
+    if v148 then
+        SheetUi.swatch({
+            name = "listBackdrop",
+            x = -140,
+            y = -474,
+            width = 250,
+            height = 1360,
+            z = 1,
+            color = u1.DARK_GREEN,
+            parent = Frame2
+        });
+    end;
+
+    local v152 = SheetUi.size(u1.SHEET, "mission panel_00");
+
+    for i, v in u150.items do
+        if v.head then
+            u150.rowUi[i] = {
+                text = text({
+                    name = "head_txt",
+                    x = -221,
+                    w = 442,
+                    h = 26,
+                    fmt = "head",
+                    z = 4,
+                    y = u1.textY(i),
+                    color = TitleKit.GOLD,
+                    parent = Frame2
+                })
+            };
+            write(u150, i);
+        else
+            local u153 = not v.story and {
+                text = ""
+            } or u150.rows[v.story];
+            local ImageButton = Instance.new("ImageButton");
+            ImageButton.Name = "missionPanel" .. i;
+            ImageButton.BorderSizePixel = 0;
+            ImageButton.AutoButtonColor = false;
+            ImageButton.ScaleType = Enum.ScaleType.Stretch;
+            ImageButton.Size = UDim2.fromOffset(v152.X, v152.Y);
+            ImageButton.Position = UDim2.fromOffset(-221, u1.panelY(i));
+            ImageButton.ZIndex = 2;
+            ImageButton.Active = u153.text ~= nil;
+            ImageButton.Selectable = u153.text ~= nil;
+            local v154, v155, v156 = SheetUi.rect(u1.SHEET, "mission panel_00");
+
+            if v154 then
+                ImageButton.Image = v154;
+                ImageButton.ImageRectOffset = v155;
+                ImageButton.ImageRectSize = v156;
+                ImageButton.BackgroundTransparency = 1;
+            else
+                ImageButton.Image = "";
+                ImageButton.BackgroundTransparency = 0;
+                ImageButton.BackgroundColor3 = Color3.fromRGB(70, 70, 70);
+            end;
+
+            ImageButton.Parent = Frame2;
+            ImageButton.Activated:Connect(function() -- Line: 591
+                -- upvalues: u147 (copy), u153 (copy), ListTouch (ref), clickPanel (ref), u150 (copy), i (copy)
+                if u147.focused and (u153.text and not ListTouch.moved()) then
+                    clickPanel(u150, i);
+                end;
+            end);
+            local v157 = {
+                panel = ImageButton
+            };
+            u150.rowUi[i] = v157;
+
+            if v.story then
+                mark(u150, i, u153.mark);
+
+                if u153.text then
+                    v157.text = text({
+                        name = "missionList_txt",
+                        x = -212,
+                        w = 423,
+                        h = 26,
+                        fmt = "qualityOff",
+                        z = 4,
+                        y = u1.textY(i),
+                        text = u153.text,
+                        parent = Frame2
+                    });
+                end;
+            else
+                local v158 = {
+                    name = "daily_txt",
+                    x = -210,
+                    w = 330,
+                    h = 26,
+                    fmt = "daily",
+                    z = 4,
+                    y = u1.textY(i)
+                };
+                local v159;
+
+                if v.all or (v.calendar or (v.invite or (v.news or (v.code or v.poll)))) then
+                    v159 = TitleKit.GOLD;
+                else
+                    v159 = nil;
+                end;
+
+                v158.color = v159;
+                v158.parent = Frame2;
+                v157.text = text(v158);
+                local v160 = {
+                    name = "count_txt",
+                    x = 80,
+                    w = 95,
+                    h = 26,
+                    fmt = "count",
+                    z = 4,
+                    y = u1.textY(i)
+                };
+                local v161;
+
+                if v.all then
+                    v161 = TitleKit.GOLD;
+                else
+                    v161 = nil;
+                end;
+
+                v160.color = v161;
+                v160.parent = Frame2;
+                v157.count = text(v160);
+
+                if v.poll then
+                    local ROW_BUTTON = PollMenu.ROW_BUTTON;
+                    v157.button = WindowKit.small({
+                        name = "Vote",
+                        line = 1.5,
+                        color = "gold",
+                        z = 5,
+                        x = ROW_BUTTON.x,
+                        y = u1.markY(i),
+                        w = ROW_BUTTON.w,
+                        h = ROW_BUTTON.h,
+                        size = ROW_BUTTON.size,
+                        parent = Frame2
+                    }, ROW_BUTTON.word, function() -- Line: 609
+                        -- upvalues: u147 (copy), ListTouch (ref), PollMenu (ref)
+                        if u147.focused and not ListTouch.moved() then
+                            PollMenu.open();
+                        end;
+                    end);
+                end;
+
+                write(u150, i);
+
+                if v.code then
+                    local ROW_BUTTON = CodeMenu.ROW_BUTTON;
+                    WindowKit.small({
+                        name = "Code",
+                        line = 1.5,
+                        color = "gold",
+                        z = 5,
+                        x = ROW_BUTTON.x,
+                        y = u1.markY(i),
+                        w = ROW_BUTTON.w,
+                        h = ROW_BUTTON.h,
+                        size = ROW_BUTTON.size,
+                        parent = Frame2
+                    }, ROW_BUTTON.word, function() -- Line: 618
+                        -- upvalues: u147 (copy), ListTouch (ref), CodeMenu (ref)
+                        if u147.focused and not ListTouch.moved() then
+                            CodeMenu.open();
+                        end;
+                    end);
+                end;
+            end;
+        end;
+    end;
+
+    Ui.glide(u150.list, UDim2.fromOffset(u1.LIST_X - u1.MASK[1], u150.listY - u1.MASK[2]), nil);
+    ListTouch.watch(Frame, function() -- Line: 627
+        -- upvalues: u45 (ref), u150 (copy), u147 (copy)
+        local v162;
+
+        if u45 == u150 then
+            v162 = u147.focused;
+        else
+            v162 = false;
+        end;
+
+        return v162;
+    end, function(p163) -- Line: 629
+        -- upvalues: startTouchDrag (ref), u150 (copy)
+        startTouchDrag(u150, p163);
+    end, function() -- Line: 631
+        -- upvalues: u150 (copy)
+        return u150.knob;
+    end);
+    u150.missionText = text({
+        name = "mission_txt",
+        x = -212,
+        y = 194,
+        w = 361,
+        h = 25,
+        fmt = "qualityOff",
+        z = 5,
+        parent = content
+    });
+    u150.descText = text({
+        name = "desc_txt",
+        x = -241,
+        y = 219,
+        w = 425,
+        h = 40,
+        fmt = "desc",
+        z = 6,
+        parent = content
+    });
+    local _, v164 = u1.today(u47);
+    local v165 = not v164 and (u47 and u47.week) and not u47.week.done;
+    local v166 = u1.current(u150.rows);
+
+    if u53 and (u150.rows[u53] and u150.rows[u53].mark == "x mark") then
+        v166 = u53;
+        v164 = nil;
+        v165 = nil;
+    end;
+
+    u53 = nil;
+
+    for i, v in u150.items do
+        if v164 and v.daily == v164 or (v165 and v.week or not (v164 or (v165 or (not v166 or v.story ~= v166)))) then
+            clickPanel(u150, i);
+            local v167, v168 = u1.knobFor(i, #u150.items);
+            u150.knobY = ListScroll.clampKnob(v167);
+            u150.listY = ListScroll.y(u150.knobY, ends(u150));
+            local v169 = SheetUi.size(u1.SHEET, "scroll");
+            Ui.glide(u150.knob, UDim2.fromOffset(u1.KNOB_X - 15 + v169.X / 2, u150.knobY - 19 + v169.Y / 2), v168);
+            Ui.glide(u150.list, UDim2.fromOffset(u1.LIST_X - u1.MASK[1], u150.listY - u1.MASK[2]), v168);
+            break;
+        end;
+    end;
+
+    if not u150.selected then
+        u150.descText:setText(u1.NONE);
+    end;
+
+    u147:addDragStrip(-263, -209, 458, 36);
+
+    if not u51 then
+        u51 = Pointer.Changed:Connect(function(p170) -- Line: 657
+            -- upvalues: u45 (ref), GameWindow (ref), ListScroll (ref), u1 (ref), ends (ref), SheetUi (ref), Ui (ref)
+            if u45 and (p170.UserInputType == Enum.UserInputType.MouseWheel and GameWindow.getFocus() == u45.window) then
+                local v171 = u45;
+                local v172 = ListScroll.wheel(u45.knobY, p170.Position.Z, u1.STEP, ends(u45));
+                v171.knobY = ListScroll.clampKnob(v172);
+                v171.listY = ListScroll.y(v171.knobY, ends(v171));
+                local v173 = SheetUi.size(u1.SHEET, "scroll");
+                Ui.glide(v171.knob, UDim2.fromOffset(u1.KNOB_X - 15 + v173.X / 2, v171.knobY - 19 + v173.Y / 2), true);
+                Ui.glide(v171.list, UDim2.fromOffset(u1.LIST_X - u1.MASK[1], v171.listY - u1.MASK[2]), true);
+            end;
+        end);
+    end;
+
+    function u147.onClosed() -- Line: 664
+        -- upvalues: stopDrag (ref), u150 (copy), u45 (ref)
+        stopDrag(u150);
+
+        if u45 == u150 then
+            u45 = nil;
+        end;
+    end;
+
+    u45 = u150;
+    u147:open();
+end;
+
+function u1.init(p174) -- Line: 677
+    -- upvalues: u50 (ref)
+    u50 = p174;
+end;
+
+function u1.isOpen() -- Line: 681
+    -- upvalues: u45 (ref)
+    return u45 ~= nil;
+end;
+
+function u1.toggle() -- Line: 686
+    -- upvalues: u45 (ref), u46 (ref), build (copy), u50 (ref), u52 (ref)
+    if u45 then
+        u45.window:focus();
+
+        return;
+    end;
+
+    if u46 then
+        build();
+
+        return;
+    end;
+
+    if u50 then
+        u52 = true;
+        u50("questLog", {});
+    end;
+end;
+
+function u1.close() -- Line: 698
+    -- upvalues: u45 (ref)
+    if u45 then
+        u45.window:destroy();
+    end;
+end;
+
+function u1.setLog(p175) -- Line: 705
+    -- upvalues: u53 (ref), u1 (copy), u46 (ref), u52 (ref), u45 (ref), build (copy)
+    u53 = u1.begun(u46, p175) or u53;
+    u46 = p175;
+
+    if u52 then
+        u52 = false;
+
+        if not u45 then
+            build();
+        end;
+    end;
+end;
+
+local function showDaily() -- Line: 717
+    -- upvalues: u45 (ref), u1 (copy), u47 (ref), write (copy), clickPanel (copy), build (copy)
+    local v176 = u45;
+
+    if v176 and #u1.items(u47, #v176.rows) == #v176.items then
+        for i in v176.items do
+            write(v176, i);
+        end;
+
+        if v176.selected and not v176.items[v176.selected].story then
+            clickPanel(v176, v176.selected);
+        end;
+    elseif v176 then
+        u1.close();
+        build();
+    end;
+end;
+
+function u1.setDaily(p177) -- Line: 733
+    -- upvalues: u47 (ref), u48 (ref), u49 (ref), showDaily (copy)
+    local v178 = os.clock() + (tonumber(p177.left) or 0);
+    u47 = p177;
+    u48 = v178;
+    u49 = os.clock() + (p177.week and tonumber(p177.week.left) or 0);
+    showDaily();
+end;
+
+function u1.weekStep(p179: number, p180: boolean?) -- Line: 738
+    -- upvalues: u47 (ref), showDaily (copy)
+    if u47 and u47.week then
+        local week = u47.week;
+        u47.week.have = p179;
+        week.done = p180 == true;
+        showDaily();
+    end;
+end;
+
+function u1.setBadges(p181: table) -- Line: 744
+    -- upvalues: u47 (ref), showDaily (copy)
+    if u47 then
+        u47.badges = p181;
+        showDaily();
+    end;
+end;
+
+function u1.calendar() -- Line: 750
+    -- upvalues: u47 (ref)
+    return u47 and u47.calendar;
+end;
+
+function u1.setCalendar(p182: number, p183: boolean) -- Line: 753
+    -- upvalues: u47 (ref), showDaily (copy)
+    if u47 then
+        u47.calendar = {
+            n = p182,
+            ready = p183
+        };
+        showDaily();
+    end;
+end;
+
+function u1.setInvite(p184) -- Line: 760
+    -- upvalues: u47 (ref), showDaily (copy)
+    if u47 then
+        u47.invite = p184;
+        showDaily();
+    end;
+end;
+
+function u1.setPoll(p185) -- Line: 767
+    -- upvalues: u47 (ref), showDaily (copy)
+    if u47 then
+        u47.poll = p185;
+        showDaily();
+    end;
+end;
+
+function u1.step(p186: number, p187: number, p188: boolean?, p189: number?) -- Line: 774
+    -- upvalues: u47 (ref), showDaily (copy)
+    local v190 = u47 and u47.rows and u47.rows[p186];
+
+    if v190 then
+        local v191 = p189 or u47.full;
+        v190.have = p187;
+        v190.done = p188 == true;
+        u47.full = v191;
+        showDaily();
+    end;
+end;
+
+function u1.getLog() -- Line: 783
+    -- upvalues: u46 (ref)
+    return u46;
+end;
+
+function u1.reset() -- Line: 788
+    -- upvalues: u46 (ref), u47 (ref), u53 (ref), u52 (ref), u1 (copy)
+    u46 = nil;
+    u47 = nil;
+    u53 = nil;
+    u52 = false;
+    u1.close();
+end;
+
+function u1.debugState() -- Line: 795
+    -- upvalues: u45 (ref)
+    local v192 = u45;
+
+    if not v192 then
+        return nil;
+    end;
+
+    local v193 = {};
+
+    for i, v in v192.items do
+        local v194 = not v.story and {} or v192.rows[v.story];
+        v193[i] = {
+            active = v194.active,
+            mark = v192.rowUi[i].marked,
+            text = v194.text,
+            daily = v.daily,
+            selected = v192.rowUi[i].selected == true
+        };
+    end;
+
+    return {
+        rows = v193,
+        knobY = v192.knobY,
+        listY = v192.listY,
+        selected = v192.selected
+    };
+end;
+
+function u1.debugClick(p195: number) -- Line: 808
+    -- upvalues: u45 (ref), clickPanel (copy)
+    if u45 and (u45.items[p195] and not u45.items[p195].head) then
+        clickPanel(u45, p195);
+    end;
+end;
+
+return u1;

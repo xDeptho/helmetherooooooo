@@ -1,0 +1,2672 @@
+-- Decompiled with Potassium's decompiler.
+
+local Physics2D = require(script.Parent.Physics2D);
+local Moves = require(script.Parent.Gen.Moves);
+local BodyParts = require(script.Parent.BodyParts);
+local Gathering = require(script.Parent.Gathering);
+local u1 = {
+    TICK = 0.03333333333333333,
+    ATTACK_RESET_TIME = 22,
+    BLADE_RESET_TIME = 16,
+    BUFFER_FRAMES = 9,
+    HOLD_TICKS = 9,
+    GUN_BURST = 25,
+    MAX_CHARGE = 40,
+    MP = table.freeze({
+        magic = 2,
+        barrage = 7,
+        triple = 8,
+        rain = 9,
+        pierce = 6,
+        downCrush = 3,
+        power = 6,
+        multi = 8,
+        airSlash = 6,
+        spin = 5,
+        beam = 10,
+        thunder = 23,
+        heal = 15,
+        grenade = 50,
+        gunUp = 2,
+        jumpGrenade = 5,
+        shotgun = 15
+    }),
+    BITS = {
+        left = 1,
+        right = 2,
+        up = 4,
+        down = 8,
+        attack = 16,
+        dash = 32,
+        downAttack = 64,
+        upAttack = 128,
+        block = 256,
+        pickUp = 512,
+        tool = 1024,
+        upTap = 2048,
+        charge = 4096,
+        unleash = 8192,
+        giveEnergy = 16384,
+        steer = 32768,
+        trick = 65536,
+        thumb = 131072
+    },
+    ORDER = { "left", "right", "up", "down", "attack", "dash", "downAttack", "upAttack", "block", "pickUp", "tool", "upTap", "giveEnergy", "trick" },
+    ALL_BITS = 86015,
+    POWER_BITS = 12288,
+    INPUT_BITS = 262143
+};
+local u2 = {};
+
+for _, v in Moves do
+    u2[v.name] = v;
+end;
+
+u1.MOVES = u2;
+local u3 = {
+    attack = true,
+    ["attack stab"] = true,
+    ["attack upward"] = true,
+    ["attack magic upward"] = true,
+    ["pet attack"] = true,
+    ["pet attack upward"] = true
+};
+u1.MOVE_SKILLS = table.freeze({ "bar", "aKn", "tSh", "aRai", "pAr", "mulAt", "melKn", "mShot", "cirMa", "maDis", "thAt", "gren", "upw", "bDi", "sgun", "bulK" });
+
+function u1.moveSkills(p4: table?) -- Line: 81
+    -- upvalues: u1 (copy)
+    local v5 = {};
+
+    for _, v in u1.MOVE_SKILLS do
+        local v6;
+
+        if p4 then
+            v6 = p4[v];
+        else
+            v6 = p4;
+        end;
+
+        v5[v] = (type(v6) ~= "number" or (v6 < 1 or v6 >= 1000000)) and 1 or math.floor(v6);
+    end;
+
+    return v5;
+end;
+
+function u1.weaponInfo(p7: string, p8: any) -- Line: 101
+    local v9 = p8 or {};
+
+    return {
+        name = p7,
+        frame = v9.frame or 0,
+        sRate = v9.shootRate or 0,
+        defense = v9.defense or 0,
+        isRange = v9.range == true,
+        isMagic = v9.magic == true,
+        twoHanded = v9.twoHanded == true
+    };
+end;
+
+function u1.new(p10: table) -- Line: 134
+    -- upvalues: Physics2D (copy), u1 (copy)
+    local v11 = Physics2D.newHero({
+        x = p10.x,
+        y = p10.y,
+        dex = p10.dex,
+        level = p10.level,
+        mp = p10.mp,
+        jumpSkill = p10.jumpSkill,
+        dashLvl = p10.dashLvl,
+        accelDownLvl = p10.accelDownLvl,
+        doubleJump = p10.doubleJump,
+        accessory = p10.accessory,
+        chickenSet = p10.chickenSet
+    });
+    v11.attackCounter = u1.ATTACK_RESET_TIME + 1;
+    v11.weapon = p10.weapon;
+    v11.weapon2 = p10.weapon2;
+    v11.sk = u1.moveSkills(p10.skills);
+    v11.combat = {
+        lastAttack = "",
+        canDamage = false,
+        move = nil,
+        unDoneKey = nil,
+        unDoneTime = 0,
+        heldFor = 0,
+        waits = nil,
+        waitsSince = 0,
+        byKey = false,
+        conBullets = 0,
+        projType = "basic",
+        ball = nil,
+        arrowCharge = 0,
+        chargeAmount = 0,
+        releasedCharge = 0,
+        chained = 0,
+        beam = nil,
+        events = {}
+    };
+    v11.mask = 0;
+    v11.tick = 0;
+    v11.baitExtend = p10.baitExtend == true;
+    v11.ridingPet = p10.ridingPet;
+    v11.petSpeed = p10.petSpeed or 0;
+    v11.fishing = nil;
+
+    return v11;
+end;
+
+local function emit(p12, p13) -- Line: 185
+    table.insert(p12.combat.events, p13);
+end;
+
+function u1.levelMP(p14: number, p15: number) -- Line: 189
+    local v16 = math.max(1, p14) / 100;
+
+    return p15 * math.ceil(v16);
+end;
+
+local function spend(p17: any, p18: number) -- Line: 195
+    local mp = p17.mp;
+    local v19 = math.max(1, p17.level) / 100;
+    local v20 = mp - p18 * math.ceil(v19);
+    p17.mp = math.max(0, v20);
+end;
+
+local function hasMP(p21: any, p22: number) -- Line: 199
+    local mp = p21.mp;
+    local v23 = math.max(1, p21.level) / 100;
+
+    return p22 * math.ceil(v23) <= mp;
+end;
+
+local function alert(p24: any, p25: string) -- Line: 204
+    table.insert(p24.combat.events, {
+        kind = "alert",
+        text = p25
+    });
+end;
+
+local function sfx(p26: any, p27: string) -- Line: 211
+    table.insert(p26.combat.events, {
+        kind = "sfx",
+        name = p27,
+        x = p26.go.x,
+        y = p26.go.y
+    });
+end;
+
+u1.sfx = sfx;
+
+local function trunc(p28: number) -- Line: 225
+    if p28 >= 0 then
+        return math.floor(p28);
+    end;
+
+    return math.ceil(p28);
+end;
+
+local function resetAttack(p29) -- Line: 229
+    -- upvalues: u2 (copy)
+    p29.attackCounter = 0;
+    p29.combat.lastAttack = p29.anim.label;
+    p29.combat.move = u2[p29.anim.label];
+    p29.combat.chained = 0;
+end;
+
+local function play(p30: any, p31: string) -- Line: 236
+    -- upvalues: Physics2D (copy)
+    Physics2D.gotoAndPlay(p30, p31);
+end;
+
+local u32 = {
+    ["attack upward"] = true,
+    ["pet attack upward"] = true,
+    ["attack single multi"] = true,
+    ["pet attack dual 2"] = true,
+    ["attack shield upward"] = true,
+    ["pet attack shield 2"] = true
+};
+
+local function rowPause(p33: any, p34: string?) -- Line: 270
+    -- upvalues: u32 (copy), u1 (copy)
+    local weapon = p33.weapon;
+    local weapon2 = p33.weapon2;
+    local v35 = not (weapon.isMagic or weapon.isRange);
+
+    if v35 then
+        if weapon2 then
+            weapon2 = weapon2.isMagic;
+        end;
+
+        v35 = not weapon2;
+    end;
+
+    if v35 and (p34 ~= "c" and u32[p33.combat.lastAttack]) then
+        return u1.BLADE_RESET_TIME;
+    end;
+
+    return u1.ATTACK_RESET_TIME;
+end;
+
+local function doWarriorOneWeapon(p36: any, p37: string?) -- Line: 276
+    -- upvalues: Physics2D (copy), u3 (copy), u32 (copy), u1 (copy), u2 (copy)
+    local combat = p36.combat;
+
+    if Physics2D.isAttacking(p36) and not u3[p36.anim.label] then
+        return false;
+    end;
+
+    local weapon = p36.weapon;
+    local weapon2 = p36.weapon2;
+    local v38 = not (weapon.isMagic or weapon.isRange);
+
+    if v38 then
+        if weapon2 then
+            weapon2 = weapon2.isMagic;
+        end;
+
+        v38 = not weapon2;
+    end;
+
+    local v39;
+
+    if v38 and (p37 ~= "c" and u32[p36.combat.lastAttack]) then
+        v39 = u1.BLADE_RESET_TIME;
+    else
+        v39 = u1.ATTACK_RESET_TIME;
+    end;
+
+    if v39 < p36.attackCounter then
+        Physics2D.gotoAndPlay(p36, p36.ridingPet and "pet attack" or "attack");
+        p36.attackCounter = 0;
+        p36.combat.lastAttack = p36.anim.label;
+        p36.combat.move = u2[p36.anim.label];
+        p36.combat.chained = 0;
+        table.insert(p36.combat.events, {
+            kind = "sfx",
+            name = "swoosh1",
+            x = p36.go.x,
+            y = p36.go.y
+        });
+
+        return true;
+    end;
+
+    if (combat.lastAttack == "attack" or combat.lastAttack == "pet attack") and p36.attackCounter >= 5 then
+        Physics2D.gotoAndPlay(p36, p36.ridingPet and "pet attack upward" or (p36.weapon.isMagic and "attack magic upward" or "attack stab"));
+        p36.attackCounter = 0;
+        p36.combat.lastAttack = p36.anim.label;
+        p36.combat.move = u2[p36.anim.label];
+        p36.combat.chained = 0;
+        table.insert(p36.combat.events, {
+            kind = "sfx",
+            name = "swoosh2",
+            x = p36.go.x,
+            y = p36.go.y
+        });
+
+        return true;
+    end;
+
+    if combat.lastAttack ~= "attack stab" or (p36.attackCounter < 6 or p36.ridingPet) then
+        return false;
+    end;
+
+    Physics2D.gotoAndPlay(p36, "attack upward");
+    local go = p36.go;
+    go.velY = go.velY - 13;
+    p36.attackCounter = 0;
+    p36.combat.lastAttack = p36.anim.label;
+    p36.combat.move = u2[p36.anim.label];
+    p36.combat.chained = 0;
+    table.insert(p36.combat.events, {
+        kind = "sfx",
+        name = "swoosh3",
+        x = p36.go.x,
+        y = p36.go.y
+    });
+
+    return true;
+end;
+
+local u40 = {
+    foot = { "attack single", "attack single stab", "attack single multi" },
+    pet = { "pet attack dual", "pet attack dual 2" },
+    sounds = { "swoosh1", "swoosh2", "swoosh3" }
+};
+local u41 = {
+    foot = { "attack shield", "attack shield stab", "attack shield upward" },
+    pet = { "pet attack shield", "pet attack shield 2" },
+    sounds = { "swoosh2", "swoosh3", "swoosh1" }
+};
+u1.TWO_WEAPONS = u40;
+u1.SHIELD = u41;
+
+local function doCombo(u42: any, p43: any, p44: string?) -- Line: 318
+    -- upvalues: Physics2D (copy), u2 (copy), u32 (copy), u1 (copy)
+    local label = u42.anim.label;
+
+    if Physics2D.isAttacking(u42) and not (table.find(p43.foot, label) or table.find(p43.pet, label)) then
+        return false;
+    end;
+
+    local function after(p45: string) -- Line: 323
+        -- upvalues: u42 (copy), u2 (ref)
+        local v46;
+
+        if u42.combat.lastAttack == p45 then
+            v46 = u42.attackCounter >= u2[p45].earliestCombo;
+        else
+            v46 = false;
+        end;
+
+        return v46;
+    end;
+
+    local v47;
+
+    if u42.ridingPet then
+        v47 = p43.pet;
+    else
+        v47 = p43.foot;
+    end;
+
+    local weapon = u42.weapon;
+    local weapon2 = u42.weapon2;
+    local v48 = not (weapon.isMagic or weapon.isRange);
+
+    if v48 then
+        if weapon2 then
+            weapon2 = weapon2.isMagic;
+        end;
+
+        v48 = not weapon2;
+    end;
+
+    local v49;
+
+    if v48 and (p44 ~= "c" and u32[u42.combat.lastAttack]) then
+        v49 = u1.BLADE_RESET_TIME;
+    else
+        v49 = u1.ATTACK_RESET_TIME;
+    end;
+
+    local v50;
+
+    if v49 < u42.attackCounter then
+        v50 = 1;
+    else
+        local v51 = p43.foot[1];
+        local v52;
+
+        if u42.combat.lastAttack == v51 then
+            v52 = u42.attackCounter >= u2[v51].earliestCombo;
+        else
+            v52 = false;
+        end;
+
+        if v52 then
+            v50 = 2;
+        else
+            local v53 = p43.pet[1];
+            local v54;
+
+            if u42.combat.lastAttack == v53 then
+                v54 = u42.attackCounter >= u2[v53].earliestCombo;
+            else
+                v54 = false;
+            end;
+
+            if v54 then
+                v50 = 2;
+            else
+                local v55 = p43.foot[2];
+                local v56;
+
+                if u42.combat.lastAttack == v55 then
+                    v56 = u42.attackCounter >= u2[v55].earliestCombo;
+                else
+                    v56 = false;
+                end;
+
+                if not v56 then
+                    return false;
+                end;
+
+                v47 = p43.foot;
+                v50 = 3;
+            end;
+        end;
+    end;
+
+    Physics2D.gotoAndPlay(u42, v47[v50]);
+    u42.attackCounter = 0;
+    u42.combat.lastAttack = u42.anim.label;
+    u42.combat.move = u2[u42.anim.label];
+    u42.combat.chained = 0;
+    table.insert(u42.combat.events, {
+        kind = "sfx",
+        name = p43.sounds[v50],
+        x = u42.go.x,
+        y = u42.go.y
+    });
+
+    return true;
+end;
+
+local function doArcherShoot(p57) -- Line: 344
+    -- upvalues: Physics2D (copy), u2 (copy)
+    if Physics2D.isAttacking(p57) then
+        return false;
+    end;
+
+    p57.combat.projType = "basic";
+    Physics2D.gotoAndPlay(p57, p57.ridingPet and "pet shoot bow" or "shoot bow");
+    p57.attackCounter = 0;
+    p57.combat.lastAttack = p57.anim.label;
+    p57.combat.move = u2[p57.anim.label];
+    p57.combat.chained = 0;
+
+    return true;
+end;
+
+local function gunReady(p58: any, p59: number) -- Line: 357
+    local shotAt = p58.combat.shotAt;
+    local v60 = not shotAt and (1 / 0) or p58.go.counter - shotAt;
+
+    return v60 < 0 and true or math.max(1, p58.weapon.sRate) - p59 <= v60;
+end;
+
+local function doShootGun(p61) -- Line: 363
+    -- upvalues: Physics2D (copy), u2 (copy)
+    if Physics2D.isAttacking(p61) then
+        return false;
+    end;
+
+    Physics2D.gotoAndPlay(p61, p61.ridingPet and "pet shoot gun" or "shoot gun");
+    p61.combat.projType = "basic";
+    p61.attackCounter = 0;
+    p61.combat.lastAttack = p61.anim.label;
+    p61.combat.move = u2[p61.anim.label];
+    p61.combat.chained = 0;
+
+    return true;
+end;
+
+u1.LEAP_WAIT = 6;
+
+function u1.leaptFor(p62) -- Line: 381
+    -- upvalues: u1 (copy)
+    local v63 = p62.offGroundCounter + 1;
+
+    if not (p62.thumb and (p62.keys.up and (u1.LEAP_WAIT >= v63 and p62.go.jumps == 1))) then
+        return nil;
+    end;
+
+    local presses = p62.ks.presses;
+
+    for i = #presses, 1, -1 do
+        if presses[i].code == "up" then
+            if p62.ks.counter - presses[i].frame == v63 then
+                return v63;
+            end;
+
+            return nil;
+        end;
+
+        local _ = i;
+    end;
+
+    return nil;
+end;
+
+function u1.leapSpeed(p64: any, p65: number, p66: number) -- Line: 395
+    -- upvalues: Physics2D (copy)
+    local G = Physics2D.G;
+    local v67 = p64.jumpPower + 11;
+
+    return G / 2 + math.sqrt(G * G / 4 + 2 * G * (v67 * v67 / (2 * G) - v67 / 2 - (p65 * p66 - G * p66 * (p66 + 1) / 2)));
+end;
+
+function u1.pressSpace(p68: any, p69: string?) -- Line: 404
+    -- upvalues: u1 (copy), Physics2D (copy), u2 (copy), doCombo (copy), u41 (copy), u40 (copy), doWarriorOneWeapon (copy)
+    local combat = p68.combat;
+    local label = p68.anim.label;
+
+    if p68.fishing then
+        if p69 == nil then
+            p68.fishing.stopSink = true;
+        end;
+
+        return;
+    end;
+
+    local v70;
+
+    if p69 == nil then
+        v70 = p68.jumpedWhileDashing and not p68.go.onGround;
+
+        if v70 then
+            if label == "jumping" or label == "pet jumping" then
+                v70 = p68.offGroundCounter == 0 and true or u1.leaptFor(p68) ~= nil;
+            else
+                v70 = false;
+            end;
+        end;
+    else
+        v70 = false;
+    end;
+
+    if label ~= "dashing" and (label ~= "pet dashing" and not v70) then
+        if label ~= "ducking" and (label ~= "take hit" and (label ~= "pet take hit" and (label ~= "gliding" and not p68.dead))) then
+            local weapon = p68.weapon;
+            local v71;
+
+            if weapon.sRate > 0 then
+                local shotAt = p68.combat.shotAt;
+                local v72 = not shotAt and (1 / 0) or p68.go.counter - shotAt;
+                local v73 = v72 < 0 and true or math.max(1, p68.weapon.sRate) - 3 <= v72;
+                v71 = not v73;
+            else
+                v71 = false;
+            end;
+
+            local v74;
+
+            if v71 then
+                v74 = false;
+            elseif weapon.sRate > 0 then
+                if Physics2D.isAttacking(p68) then
+                    v74 = false;
+                else
+                    Physics2D.gotoAndPlay(p68, p68.ridingPet and "pet shoot gun" or "shoot gun");
+                    p68.combat.projType = "basic";
+                    p68.attackCounter = 0;
+                    p68.combat.lastAttack = p68.anim.label;
+                    p68.combat.move = u2[p68.anim.label];
+                    p68.combat.chained = 0;
+                    v74 = true;
+                end;
+            elseif weapon.defense > 0 then
+                v74 = doCombo(p68, u41, p69);
+            elseif weapon.isRange or p68.weapon2 == nil then
+                if weapon.isRange then
+                    if Physics2D.isAttacking(p68) then
+                        v74 = false;
+                    else
+                        p68.combat.projType = "basic";
+                        Physics2D.gotoAndPlay(p68, p68.ridingPet and "pet shoot bow" or "shoot bow");
+                        p68.attackCounter = 0;
+                        p68.combat.lastAttack = p68.anim.label;
+                        p68.combat.move = u2[p68.anim.label];
+                        p68.combat.chained = 0;
+                        v74 = true;
+                    end;
+                else
+                    v74 = doWarriorOneWeapon(p68, p69);
+                end;
+            else
+                v74 = doCombo(p68, u40, p69);
+            end;
+
+            if v74 then
+                combat.canDamage = true;
+
+                return v74;
+            end;
+
+            if weapon.sRate == 0 or v71 then
+                combat.unDoneKey = p69 or "space";
+                combat.unDoneTime = p68.go.counter;
+            end;
+
+            return v74;
+        end;
+
+        return;
+    end;
+
+    Physics2D.gotoAndPlay(p68, p68.ridingPet and "pet dash attack" or "dash attack");
+    table.insert(p68.combat.events, {
+        kind = "sfx",
+        name = "swoosh1",
+        x = p68.go.x,
+        y = p68.go.y
+    });
+    local v75;
+
+    if v70 then
+        v75 = u1.leaptFor(p68);
+    else
+        v75 = nil;
+    end;
+
+    if v75 then
+        local go = p68.go;
+        local velY = p68.go.velY;
+        local v76 = -u1.leapSpeed(p68, p68.jumpPower, v75);
+        go.velY = math.min(velY, v76);
+    else
+        local go = p68.go;
+        go.velY = go.velY - 11;
+    end;
+
+    p68.attackCounter = 0;
+    p68.combat.lastAttack = p68.anim.label;
+    p68.combat.move = u2[p68.anim.label];
+    p68.combat.chained = 0;
+    combat.canDamage = true;
+end;
+
+local u77 = {
+    standing = true,
+    running = true,
+    ["pet standing"] = true,
+    ["pet walking"] = true
+};
+
+local function projectile(p78: string, p79: number, p80: number, p81: number, p82: number?, p83: boolean?, p84: number?) -- Line: 243
+    local v85;
+
+    if p81 >= 0 then
+        v85 = math.floor(p81);
+    else
+        v85 = math.ceil(p81);
+    end;
+
+    local v86 = {
+        velY = 0,
+        life = 20,
+        kind = p78
+    };
+    local v87;
+
+    if p79 >= 0 then
+        v87 = math.floor(p79);
+    else
+        v87 = math.ceil(p79);
+    end;
+
+    v86.x = v87;
+    local v88;
+
+    if p80 >= 0 then
+        v88 = math.floor(p80);
+    else
+        v88 = math.ceil(p80);
+    end;
+
+    v86.y = v88;
+    v86.dir = v85;
+    v86.accelDown = -(p82 or 0.75);
+    v86.velX = v85 * 35;
+    v86.piercing = p83 == true;
+    v86.maxHits = p84 or 1;
+
+    return v86;
+end;
+
+local function fx(p89: any, p90: string, p91: table?) -- Line: 216
+    local v92 = p91 or {};
+    v92.kind = "fx";
+    v92.name = p90;
+    v92.x = v92.x or p89.go.x;
+    v92.y = v92.y or p89.go.y;
+    table.insert(p89.combat.events, v92);
+end;
+
+for i in u3 do
+    u77[i] = true;
+end;
+
+for _, v in { u40, u41 } do
+    for _, v2 in { v.foot, v.pet } do
+        for _, v3 in v2 do
+            u77[v3] = true;
+        end;
+    end;
+end;
+
+local function goOn(p93: any, p94: number) -- Line: 475
+    -- upvalues: u1 (copy), u77 (copy)
+    local BITS = u1.BITS;
+    local keys = p93.keys;
+    local weapon = p93.weapon;
+    local v95 = bit32.band(p94, BITS.attack) ~= 0 and keys.space and "space" or (bit32.band(p94, BITS.tool) ~= 0 and keys.c and "c" or nil);
+    local combat = p93.combat;
+    combat.heldFor = not v95 and 0 or combat.heldFor + 1;
+    local label = p93.anim.label;
+    local v96;
+
+    if combat.lastAttack == "attack upward" and p93.attackCounter <= u1.ATTACK_RESET_TIME + 2 then
+        v96 = label == "jumping" and true or label == "attack upward";
+    else
+        v96 = false;
+    end;
+
+    if not v95 or (p93.dead or (p93.fishing or (keys.down or (keys.v or not (v96 or p93.go.onGround and u77[label]))))) then
+        return;
+    end;
+
+    if weapon.isRange and (weapon.sRate <= 0 and weapon.defense <= 0) or weapon.name == "fishing pole" then
+        return;
+    end;
+
+    local unDoneKey = combat.unDoneKey;
+    local unDoneTime = combat.unDoneTime;
+
+    if unDoneKey ~= v95 and combat.heldFor <= u1.HOLD_TICKS then
+        return;
+    end;
+
+    if u1.pressSpace(p93, v95 == "c" and "c" or nil) and unDoneKey == v95 then
+        unDoneKey = nil;
+    end;
+
+    combat.unDoneKey = unDoneKey;
+    combat.unDoneTime = unDoneTime;
+end;
+
+function u1.stopFishing(p97) -- Line: 504
+    local fishing = p97.fishing;
+
+    if not fishing then
+        return;
+    end;
+
+    p97.fishing = nil;
+    p97.anim.playing = true;
+    table.insert(p97.combat.events, {
+        kind = "fishStop",
+        x = fishing.x,
+        y = fishing.y
+    });
+end;
+
+local function releaseC(p98) -- Line: 534
+    -- upvalues: u1 (copy), Physics2D (copy)
+    p98.combat.conBullets = 0;
+    local BITS = u1.BITS;
+
+    if bit32.band(p98.mask, BITS.attack + BITS.dash + BITS.downAttack + BITS.upAttack) == 0 then
+        Physics2D.keyUp(p98, "space");
+    end;
+
+    local fishing = p98.fishing;
+
+    if not fishing then
+        return;
+    end;
+
+    p98.fishing = nil;
+    p98.anim.playing = true;
+    table.insert(p98.combat.events, {
+        kind = "fishStop",
+        x = fishing.x,
+        y = fishing.y
+    });
+end;
+
+local function castCheck(p99, p100) -- Line: 547
+    -- upvalues: Gathering (copy), BodyParts (copy)
+    local go = p99.go;
+
+    if p99.weapon.name ~= "fishing pole" or not (Gathering.CAST_FRAMES[p99.anim.frame] and (go.onGround and p99.keys.c)) then
+        return;
+    end;
+
+    local v101 = BodyParts.castEdge(p99.anim.frame);
+    local v102;
+
+    if p99.moveDir > 0 then
+        v102 = go.x + v101 - 5;
+    else
+        v102 = go.x - v101 + 5;
+    end;
+
+    if not (Gathering.checkSpot(p100.probe, v102, go.y + 15) or Gathering.checkSpot(p100.probe, v102, go.y + 100)) then
+        return;
+    end;
+
+    p99.anim.playing = false;
+    go.velY = 0;
+    go.velX = 0;
+
+    if not p99.fishing then
+        local v103 = go.y + (p99.ridingPet and 45 or 35);
+
+        if p99.ridingPet and p99.moveDir > 0 then
+            v102 = v102 - 5;
+        end;
+
+        local v104 = {
+            stopped = false,
+            stopSink = false,
+            x = v102,
+            y = v103,
+            startY = v103
+        };
+        local v105;
+
+        if p99.baitExtend then
+            v105 = Gathering.RADIUS_EXTENDED;
+        else
+            v105 = Gathering.RADIUS;
+        end;
+
+        v104.radius = v105;
+        p99.fishing = v104;
+        table.insert(p99.combat.events, {
+            kind = "fishCast",
+            x = v102,
+            y = v103
+        });
+    end;
+end;
+
+local function stepLine(p106, p107) -- Line: 575
+    -- upvalues: Gathering (copy)
+    local fishing = p106.fishing;
+
+    if not fishing then
+        return;
+    end;
+
+    if Gathering.checkSpot(p107.probe, fishing.x, fishing.y) and not fishing.stopSink then
+        fishing.y = fishing.y + Gathering.SINK;
+
+        return;
+    end;
+
+    fishing.stopped = true;
+end;
+
+local function canStart(p108: any, p109: string?) -- Line: 613
+    -- upvalues: Physics2D (copy)
+    if not Physics2D.isAttacking(p108) or p108.attackCounter < 3 then
+        return true;
+    end;
+
+    local label = p108.anim.label;
+
+    if p108.weapon.sRate > 0 and (p108.combat.projType == "basic" and (label == "shoot gun" or label == "pet shoot gun")) then
+        return true;
+    end;
+
+    if p109 then
+        local combat = p108.combat;
+        local counter = p108.go.counter;
+        p108.combat.waits = p109;
+        combat.waitsSince = counter;
+    end;
+
+    return false;
+end;
+
+local function hover(p110) -- Line: 628
+    local go = p110.go;
+    go.velY = 0;
+
+    if go.previousPoint then
+        go.y = go.previousPoint.y;
+    end;
+end;
+
+local function doGroundStab(p111) -- Line: 636
+    -- upvalues: canStart (copy), u1 (copy), Physics2D (copy), u2 (copy)
+    if canStart(p111, "downAttack") then
+        local multi = u1.MP.multi;
+        local mp = p111.mp;
+        local v112 = math.max(1, p111.level) / 100;
+        local v113 = mp - multi * math.ceil(v112);
+        p111.mp = math.max(0, v113);
+        local go = p111.go;
+        go.velY = 0;
+
+        if go.previousPoint then
+            go.y = go.previousPoint.y;
+        end;
+
+        Physics2D.gotoAndPlay(p111, "ground stab");
+        p111.attackCounter = 0;
+        p111.combat.lastAttack = p111.anim.label;
+        p111.combat.move = u2[p111.anim.label];
+        p111.combat.chained = 0;
+    end;
+end;
+
+local function doMagicUpAttack(p114) -- Line: 645
+    -- upvalues: canStart (copy), u1 (copy), Physics2D (copy), u2 (copy)
+    if canStart(p114, "upAttack") then
+        if p114.anim.label ~= "summon beam" then
+            local beam = u1.MP.beam;
+            local mp = p114.mp;
+            local v115 = math.max(1, p114.level) / 100;
+            local v116 = mp - beam * math.ceil(v115);
+            p114.mp = math.max(0, v116);
+        end;
+
+        local go = p114.go;
+        go.velY = 0;
+
+        if go.previousPoint then
+            go.y = go.previousPoint.y;
+        end;
+
+        Physics2D.gotoAndPlay(p114, "summon beam");
+        p114.attackCounter = 0;
+        p114.combat.lastAttack = p114.anim.label;
+        p114.combat.move = u2[p114.anim.label];
+        p114.combat.chained = 0;
+    end;
+end;
+
+local function doWarriorUpAttack(p117) -- Line: 656
+    -- upvalues: canStart (copy), u1 (copy), Physics2D (copy), u2 (copy)
+    local go = p117.go;
+
+    if go.jumps - 1 < go.maxJumps and canStart(p117, "upAttack") then
+        if p117.anim.label ~= "spin attack" then
+            local spin = u1.MP.spin;
+            local mp = p117.mp;
+            local v118 = math.max(1, p117.level) / 100;
+            local v119 = mp - spin * math.ceil(v118);
+            p117.mp = math.max(0, v119);
+        end;
+
+        go.jumps = go.jumps + 1;
+        go.velY = -13;
+        Physics2D.gotoAndPlay(p117, "spin attack");
+        p117.attackCounter = 0;
+        p117.combat.lastAttack = p117.anim.label;
+        p117.combat.move = u2[p117.anim.label];
+        p117.combat.chained = 0;
+    end;
+end;
+
+local function doArcherRainAttack(p120) -- Line: 669
+    -- upvalues: canStart (copy), Physics2D (copy), u2 (copy)
+    if canStart(p120, "upAttack") then
+        local go = p120.go;
+        go.velY = 0;
+
+        if go.previousPoint then
+            go.y = go.previousPoint.y;
+        end;
+
+        Physics2D.gotoAndPlay(p120, "rain attack");
+        p120.attackCounter = 0;
+        p120.combat.lastAttack = p120.anim.label;
+        p120.combat.move = u2[p120.anim.label];
+        p120.combat.chained = 0;
+    end;
+end;
+
+local function doCowboyUpShoot(p121) -- Line: 677
+    -- upvalues: canStart (copy), u1 (copy), Physics2D (copy), u2 (copy)
+    if canStart(p121, "upAttack") then
+        if p121.anim.label ~= "gun shoot upward" then
+            local gunUp = u1.MP.gunUp;
+            local mp = p121.mp;
+            local v122 = math.max(1, p121.level) / 100;
+            local v123 = mp - gunUp * math.ceil(v122);
+            p121.mp = math.max(0, v123);
+        end;
+
+        local go = p121.go;
+        go.velY = 0;
+
+        if go.previousPoint then
+            go.y = go.previousPoint.y;
+        end;
+
+        Physics2D.gotoAndPlay(p121, "gun shoot upward");
+        p121.attackCounter = 0;
+        p121.combat.lastAttack = p121.anim.label;
+        p121.combat.move = u2[p121.anim.label];
+        p121.combat.chained = 0;
+        p121.combat.conBullets = 0;
+    end;
+end;
+
+local function doArcherDownStab(p124) -- Line: 689
+    -- upvalues: canStart (copy), u1 (copy), Physics2D (copy), u2 (copy)
+    if canStart(p124, "downAttack") then
+        local downCrush = u1.MP.downCrush;
+        local mp = p124.mp;
+        local v125 = math.max(1, p124.level) / 100;
+        local v126 = mp - downCrush * math.ceil(v125);
+        p124.mp = math.max(0, v126);
+        Physics2D.gotoAndPlay(p124, "down stab");
+        p124.go.accelDownMultiplier = 4;
+        table.insert(p124.combat.events, {
+            kind = "sfx",
+            name = "swoosh3",
+            x = p124.go.x,
+            y = p124.go.y
+        });
+        p124.attackCounter = 0;
+        p124.combat.lastAttack = p124.anim.label;
+        p124.combat.move = u2[p124.anim.label];
+        p124.combat.chained = 0;
+    end;
+end;
+
+local function doWarriorDownSlash(p127) -- Line: 699
+    -- upvalues: canStart (copy), u1 (copy), Physics2D (copy), u2 (copy)
+    if canStart(p127, "downAttack") then
+        local airSlash = u1.MP.airSlash;
+        local mp = p127.mp;
+        local v128 = math.max(1, p127.level) / 100;
+        local v129 = mp - airSlash * math.ceil(v128);
+        p127.mp = math.max(0, v129);
+        Physics2D.gotoAndPlay(p127, "down slash");
+        p127.go.accelDownMultiplier = 4;
+        p127.attackCounter = 0;
+        p127.combat.lastAttack = p127.anim.label;
+        p127.combat.move = u2[p127.anim.label];
+        p127.combat.chained = 0;
+    end;
+end;
+
+local function doWarriorForwardCharge(p130) -- Line: 708
+    -- upvalues: canStart (copy), u1 (copy), Physics2D (copy), u2 (copy)
+    if canStart(p130, "dash") then
+        if p130.anim.label ~= "lunge attack" then
+            local power = u1.MP.power;
+            local mp = p130.mp;
+            local v131 = math.max(1, p130.level) / 100;
+            local v132 = mp - power * math.ceil(v131);
+            p130.mp = math.max(0, v132);
+        end;
+
+        Physics2D.gotoAndPlay(p130, "lunge attack");
+        p130.attackCounter = 0;
+        p130.combat.lastAttack = p130.anim.label;
+        p130.combat.move = u2[p130.anim.label];
+        p130.combat.chained = 0;
+    end;
+end;
+
+local function doCowboyAirGrenade(p133) -- Line: 720
+    -- upvalues: u1 (copy), Physics2D (copy), u2 (copy)
+    local go = p133.go;
+
+    if go.jumps < go.maxJumps + 1 then
+        go.jumps = go.jumps + 1;
+        local jumpGrenade = u1.MP.jumpGrenade;
+        local mp = p133.mp;
+        local v134 = math.max(1, p133.level) / 100;
+        local v135 = mp - jumpGrenade * math.ceil(v134);
+        p133.mp = math.max(0, v135);
+        table.insert(p133.combat.events, {
+            kind = "grenade",
+            velX = 0,
+            velY = -14,
+            jump = true,
+            x = go.x,
+            y = go.y
+        });
+        Physics2D.gotoAndPlay(p133, "jumping");
+        go.accelDownMultiplier = 0;
+        go.velY = -10;
+        p133.attackCounter = 0;
+        p133.combat.lastAttack = p133.anim.label;
+        p133.combat.move = u2[p133.anim.label];
+        p133.combat.chained = 0;
+    end;
+end;
+
+local function doPiercingArrow(p136) -- Line: 733
+    -- upvalues: canStart (copy), Physics2D (copy), u2 (copy)
+    if canStart(p136, "dash") then
+        p136.combat.projType = "piercing";
+        Physics2D.gotoAndPlay(p136, "shoot bow");
+        p136.attackCounter = 0;
+        p136.combat.lastAttack = p136.anim.label;
+        p136.combat.move = u2[p136.anim.label];
+        p136.combat.chained = 0;
+    end;
+end;
+
+local function doTripleArrow(p137) -- Line: 741
+    -- upvalues: canStart (copy), Physics2D (copy), u2 (copy)
+    if canStart(p137, "downAttack") then
+        Physics2D.gotoAndPlay(p137, "triple shot");
+        p137.attackCounter = 0;
+        p137.combat.lastAttack = p137.anim.label;
+        p137.combat.move = u2[p137.anim.label];
+        p137.combat.chained = 0;
+    end;
+end;
+
+local function doShotgunAttack(p138) -- Line: 748
+    -- upvalues: canStart (copy), Physics2D (copy), u2 (copy)
+    if canStart(p138, "dash") then
+        p138.combat.projType = "shotgun";
+        p138.combat.conBullets = 0;
+        Physics2D.gotoAndPlay(p138, "shoot gun");
+        p138.attackCounter = 0;
+        p138.combat.lastAttack = p138.anim.label;
+        p138.combat.move = u2[p138.anim.label];
+        p138.combat.chained = 0;
+    end;
+end;
+
+local u139 = { { 15, -20 }, { -15, -20 }, { 8, -13 }, { -8, -13 }, { 4, -10 }, { -4, -10 } };
+
+local function doGrenadeAttack(p140) -- Line: 759
+    -- upvalues: Physics2D (copy), u1 (copy), u139 (copy), u2 (copy)
+    local v141;
+
+    if Physics2D.isAttacking(p140) and p140.attackCounter >= 3 then
+        local label = p140.anim.label;
+        v141 = p140.weapon.sRate > 0 and (p140.combat.projType == "basic" and (label == "shoot gun" or label == "pet shoot gun"));
+    else
+        v141 = true;
+    end;
+
+    if v141 then
+        local grenade = u1.MP.grenade;
+        local mp = p140.mp;
+        local v142 = math.max(1, p140.level) / 100;
+        local v143 = mp - grenade * math.ceil(v142);
+        p140.mp = math.max(0, v143);
+        local go = p140.go;
+
+        for i = 1, p140.sk.gren - 1 do
+            local v144 = u139[i];
+            local v145;
+
+            if v144 then
+                table.insert(p140.combat.events, {
+                    kind = "grenade",
+                    jump = false,
+                    x = go.x,
+                    y = go.y,
+                    velX = p140.moveDir * v144[1],
+                    velY = v144[2]
+                });
+                v145 = i;
+            else
+                v145 = i;
+            end;
+        end;
+
+        p140.anim.playing = true;
+        p140.attackCounter = 0;
+        p140.combat.lastAttack = p140.anim.label;
+        p140.combat.move = u2[p140.anim.label];
+        p140.combat.chained = 0;
+    end;
+end;
+
+local function doSummonLightning(p146) -- Line: 774
+    -- upvalues: canStart (copy), u1 (copy), Physics2D (copy), u2 (copy)
+    if canStart(p146, "downAttack") then
+        local thunder = u1.MP.thunder;
+        local mp = p146.mp;
+        local v147 = math.max(1, p146.level) / 100;
+        local v148 = mp - thunder * math.ceil(v147);
+        p146.mp = math.max(0, v148);
+        Physics2D.gotoAndPlay(p146, "summon thunder");
+        p146.attackCounter = 0;
+        p146.combat.lastAttack = p146.anim.label;
+        p146.combat.move = u2[p146.anim.label];
+        p146.combat.chained = 0;
+    end;
+end;
+
+local function doPetSummonFoward(p149) -- Line: 784
+    -- upvalues: canStart (copy), Physics2D (copy), u2 (copy)
+    if canStart(p149, "dash") then
+        if p149.anim.label ~= "pet summon forward" then
+            table.insert(p149.combat.events, {
+                kind = "petSummon"
+            });
+        end;
+
+        Physics2D.gotoAndPlay(p149, "pet summon forward");
+        p149.attackCounter = 0;
+        p149.combat.lastAttack = p149.anim.label;
+        p149.combat.move = u2[p149.anim.label];
+        p149.combat.chained = 0;
+    end;
+end;
+
+local function simuKeyPress(p150: any, p151: string, p152: string) -- Line: 799
+    local presses = p150.ks.presses;
+    local v153 = #presses;
+
+    if v153 < 2 then
+        return false;
+    end;
+
+    local v154 = presses[v153];
+    local v155 = presses[v153 - 1];
+
+    if p150.ks.counter - v154.frame > 1 then
+        return false;
+    end;
+
+    if v154.code == p151 and v155.code == p152 or v154.code == p152 and v155.code == p151 then
+        return math.abs(v154.frame - v155.frame) <= 1;
+    end;
+
+    return false;
+end;
+
+u1.simuKeyPress = simuKeyPress;
+
+local function superJump(p156: any, p157: number?) -- Line: 822
+    -- upvalues: u1 (copy), Physics2D (copy)
+    local go = p156.go;
+    local label = p156.anim.label;
+
+    if label ~= "dash attack" and label ~= "pet dash attack" or p156.attackCounter > 2 + (p157 or 0) then
+        return false;
+    end;
+
+    if go.jumps == 0 then
+        go.jumps = 1;
+        local v158;
+
+        if p157 then
+            v158 = -u1.leapSpeed(p156, 11, p157);
+        else
+            v158 = -p156.jumpPower - 11;
+        end;
+
+        go.velY = v158;
+        p156.jumpedWhileDashing = true;
+        p156.jumpWait = 0;
+        table.insert(p156.combat.events, {
+            kind = "sfx",
+            name = "jump",
+            x = p156.go.x,
+            y = p156.go.y
+        });
+
+        if not p156.keys.up then
+            Physics2D.keyUp(p156, "up");
+        end;
+    end;
+
+    return true;
+end;
+
+local function lateJump(p159) -- Line: 841
+    -- upvalues: u1 (copy), superJump (copy)
+    local presses = p159.ks.presses;
+    local v160 = presses[#presses];
+    local v161 = presses[#presses - 1];
+
+    if p159.thumb and (p159.keys.space and (v160 and (v161 and (v160.code == "up" and (v161.code == "space" and p159.ks.counter - v160.frame <= 1))))) then
+        local v162 = v160.frame - v161.frame;
+
+        if v162 > 1 and v162 <= u1.LEAP_WAIT then
+            superJump(p159, v162);
+        end;
+    end;
+end;
+
+local function twoKeysChecker(p163) -- Line: 852
+    -- upvalues: lateJump (copy), simuKeyPress (copy), u1 (copy), doCowboyAirGrenade (copy), doArcherDownStab (copy), canStart (copy), Physics2D (copy), u2 (copy), doPetSummonFoward (copy), superJump (copy), doMagicUpAttack (copy), doCowboyUpShoot (copy), doWarriorUpAttack (copy)
+    lateJump(p163);
+    local weapon = p163.weapon;
+    local v164 = p163.ridingPet ~= nil;
+
+    if not v164 then
+        if p163.go.onGround then
+            if simuKeyPress(p163, "down", "space") then
+                if weapon.sRate > 0 then
+                    Physics2D.gotoAndStop(p163, "ducking");
+                elseif weapon.isRange then
+                    local triple = u1.MP.triple;
+                    local mp = p163.mp;
+                    local v165 = math.max(1, p163.level) / 100;
+
+                    if triple * math.ceil(v165) <= mp then
+                        if canStart(p163, "downAttack") then
+                            Physics2D.gotoAndPlay(p163, "triple shot");
+                            p163.attackCounter = 0;
+                            p163.combat.lastAttack = p163.anim.label;
+                            p163.combat.move = u2[p163.anim.label];
+                            p163.combat.chained = 0;
+                        end;
+                    else
+                        table.insert(p163.combat.events, {
+                            kind = "alert",
+                            text = "not enough MP"
+                        });
+                    end;
+                elseif weapon.isMagic then
+                    local thunder = u1.MP.thunder;
+                    local mp = p163.mp;
+                    local v166 = math.max(1, p163.level) / 100;
+
+                    if thunder * math.ceil(v166) <= mp then
+                        if canStart(p163, "downAttack") then
+                            local thunder2 = u1.MP.thunder;
+                            local mp2 = p163.mp;
+                            local v167 = math.max(1, p163.level) / 100;
+                            local v168 = mp2 - thunder2 * math.ceil(v167);
+                            p163.mp = math.max(0, v168);
+                            Physics2D.gotoAndPlay(p163, "summon thunder");
+                            p163.attackCounter = 0;
+                            p163.combat.lastAttack = p163.anim.label;
+                            p163.combat.move = u2[p163.anim.label];
+                            p163.combat.chained = 0;
+                        end;
+                    else
+                        table.insert(p163.combat.events, {
+                            kind = "alert",
+                            text = "not enough MP"
+                        });
+                    end;
+                else
+                    local multi = u1.MP.multi;
+                    local mp = p163.mp;
+                    local v169 = math.max(1, p163.level) / 100;
+
+                    if multi * math.ceil(v169) <= mp then
+                        if canStart(p163, "downAttack") then
+                            local multi2 = u1.MP.multi;
+                            local mp2 = p163.mp;
+                            local v170 = math.max(1, p163.level) / 100;
+                            local v171 = mp2 - multi2 * math.ceil(v170);
+                            p163.mp = math.max(0, v171);
+                            local go = p163.go;
+                            go.velY = 0;
+
+                            if go.previousPoint then
+                                go.y = go.previousPoint.y;
+                            end;
+
+                            Physics2D.gotoAndPlay(p163, "ground stab");
+                            p163.attackCounter = 0;
+                            p163.combat.lastAttack = p163.anim.label;
+                            p163.combat.move = u2[p163.anim.label];
+                            p163.combat.chained = 0;
+                        end;
+                    else
+                        table.insert(p163.combat.events, {
+                            kind = "alert",
+                            text = "not enough MP"
+                        });
+                    end;
+                end;
+            end;
+        elseif simuKeyPress(p163, "down", "space") then
+            if weapon.sRate > 0 then
+                local jumpGrenade = u1.MP.jumpGrenade;
+                local mp = p163.mp;
+                local v172 = math.max(1, p163.level) / 100;
+
+                if jumpGrenade * math.ceil(v172) <= mp then
+                    doCowboyAirGrenade(p163);
+                end;
+            elseif weapon.isRange then
+                local downCrush = u1.MP.downCrush;
+                local mp = p163.mp;
+                local v173 = math.max(1, p163.level) / 100;
+
+                if downCrush * math.ceil(v173) <= mp then
+                    doArcherDownStab(p163);
+                end;
+            elseif not weapon.isMagic then
+                local airSlash = u1.MP.airSlash;
+                local mp = p163.mp;
+                local v174 = math.max(1, p163.level) / 100;
+
+                if airSlash * math.ceil(v174) <= mp and canStart(p163, "downAttack") then
+                    local airSlash2 = u1.MP.airSlash;
+                    local mp2 = p163.mp;
+                    local v175 = math.max(1, p163.level) / 100;
+                    local v176 = mp2 - airSlash2 * math.ceil(v175);
+                    p163.mp = math.max(0, v176);
+                    Physics2D.gotoAndPlay(p163, "down slash");
+                    p163.go.accelDownMultiplier = 4;
+                    p163.attackCounter = 0;
+                    p163.combat.lastAttack = p163.anim.label;
+                    p163.combat.move = u2[p163.anim.label];
+                    p163.combat.chained = 0;
+                end;
+            end;
+        end;
+    end;
+
+    if p163.moveDir == 1 and simuKeyPress(p163, "right", "space") or p163.moveDir == -1 and simuKeyPress(p163, "left", "space") then
+        if v164 then
+            doPetSummonFoward(p163);
+        elseif weapon.sRate > 0 then
+            local shotgun = u1.MP.shotgun;
+            local mp = p163.mp;
+            local v177 = math.max(1, p163.level) / 100;
+
+            if shotgun * math.ceil(v177) <= mp then
+                if canStart(p163, "dash") then
+                    p163.combat.projType = "shotgun";
+                    p163.combat.conBullets = 0;
+                    Physics2D.gotoAndPlay(p163, "shoot gun");
+                    p163.attackCounter = 0;
+                    p163.combat.lastAttack = p163.anim.label;
+                    p163.combat.move = u2[p163.anim.label];
+                    p163.combat.chained = 0;
+                end;
+            elseif p163.sk.sgun > 1 then
+                table.insert(p163.combat.events, {
+                    kind = "alert",
+                    text = "not enough MP"
+                });
+            end;
+        elseif weapon.isRange then
+            local pierce = u1.MP.pierce;
+            local mp = p163.mp;
+            local v178 = math.max(1, p163.level) / 100;
+
+            if pierce * math.ceil(v178) <= mp and canStart(p163, "dash") then
+                p163.combat.projType = "piercing";
+                Physics2D.gotoAndPlay(p163, "shoot bow");
+                p163.attackCounter = 0;
+                p163.combat.lastAttack = p163.anim.label;
+                p163.combat.move = u2[p163.anim.label];
+                p163.combat.chained = 0;
+            end;
+        elseif not weapon.isMagic then
+            local power = u1.MP.power;
+            local mp = p163.mp;
+            local v179 = math.max(1, p163.level) / 100;
+
+            if power * math.ceil(v179) <= mp and canStart(p163, "dash") then
+                if p163.anim.label ~= "lunge attack" then
+                    local power2 = u1.MP.power;
+                    local mp2 = p163.mp;
+                    local v180 = math.max(1, p163.level) / 100;
+                    local v181 = mp2 - power2 * math.ceil(v180);
+                    p163.mp = math.max(0, v181);
+                end;
+
+                Physics2D.gotoAndPlay(p163, "lunge attack");
+                p163.attackCounter = 0;
+                p163.combat.lastAttack = p163.anim.label;
+                p163.combat.move = u2[p163.anim.label];
+                p163.combat.chained = 0;
+            end;
+        end;
+    end;
+
+    if simuKeyPress(p163, "up", "space") and not (superJump(p163) or v164) then
+        local weapon2 = p163.weapon2;
+
+        if weapon.isMagic or weapon2 ~= nil and weapon2.isMagic or weapon.defense > 0 then
+            local beam = u1.MP.beam;
+            local mp = p163.mp;
+            local v182 = math.max(1, p163.level) / 100;
+
+            if beam * math.ceil(v182) <= mp then
+                doMagicUpAttack(p163);
+            end;
+        elseif weapon.sRate > 0 then
+            if p163.sk.upw > 1 then
+                local gunUp = u1.MP.gunUp;
+                local mp = p163.mp;
+                local v183 = math.max(1, p163.level) / 100;
+
+                if gunUp * math.ceil(v183) <= mp then
+                    doCowboyUpShoot(p163);
+
+                    return;
+                end;
+            end;
+
+            if p163.sk.upw == 1 then
+                table.insert(p163.combat.events, {
+                    kind = "alert",
+                    text = "your upward shoot skill is not high enough level to use"
+                });
+
+                return;
+            end;
+
+            local gunUp = u1.MP.gunUp;
+            local mp = p163.mp;
+            local v184 = math.max(1, p163.level) / 100;
+
+            if gunUp * math.ceil(v184) > mp then
+                table.insert(p163.combat.events, {
+                    kind = "alert",
+                    text = "not enough MP"
+                });
+            end;
+        elseif weapon.isRange then
+            if p163.sk.aRai > 1 then
+                local rain = u1.MP.rain;
+                local mp = p163.mp;
+                local v185 = math.max(1, p163.level) / 100;
+
+                if rain * math.ceil(v185) <= mp then
+                    if canStart(p163, "upAttack") then
+                        local go = p163.go;
+                        go.velY = 0;
+
+                        if go.previousPoint then
+                            go.y = go.previousPoint.y;
+                        end;
+
+                        Physics2D.gotoAndPlay(p163, "rain attack");
+                        p163.attackCounter = 0;
+                        p163.combat.lastAttack = p163.anim.label;
+                        p163.combat.move = u2[p163.anim.label];
+                        p163.combat.chained = 0;
+                    end;
+                elseif p163.mp < 5 then
+                    table.insert(p163.combat.events, {
+                        kind = "alert",
+                        text = "not enough MP"
+                    });
+                end;
+            elseif p163.mp < 5 then
+                table.insert(p163.combat.events, {
+                    kind = "alert",
+                    text = "not enough MP"
+                });
+            end;
+        else
+            local spin = u1.MP.spin;
+            local mp = p163.mp;
+            local v186 = math.max(1, p163.level) / 100;
+
+            if spin * math.ceil(v186) <= mp then
+                doWarriorUpAttack(p163);
+            end;
+        end;
+    end;
+end;
+
+local function archerDownStabDone(p187) -- Line: 940
+    -- upvalues: projectile (copy), fx (copy)
+    local go = p187.go;
+    p187.anim.playing = true;
+    local v188 = projectile("arrow", go.x, go.y, -1);
+    table.insert(p187.combat.events, v188);
+    local v189 = projectile("arrow", go.x, go.y, 1);
+    table.insert(p187.combat.events, v189);
+    local v190 = projectile("arrow", go.x, go.y, -1, 0.4);
+    v190.velY = -10;
+    table.insert(p187.combat.events, v190);
+    local v191 = projectile("arrow", go.x, go.y, 1, 0.4);
+    v191.velY = -10;
+    table.insert(p187.combat.events, v191);
+    fx(p187, "landing", {
+        shake = 3,
+        starX = go.x,
+        starY = go.y + 51
+    });
+    table.insert(p187.combat.events, {
+        kind = "sfx",
+        name = "sciFiExplosion",
+        x = p187.go.x,
+        y = p187.go.y
+    });
+end;
+
+local function warriorDownSlashDone(p192) -- Line: 956
+    -- upvalues: fx (copy)
+    local go = p192.go;
+    p192.anim.playing = true;
+    fx(p192, "landing", {
+        shake = 3,
+        starX = go.x + p192.scaleX * 75,
+        starY = go.y + 51
+    });
+    table.insert(p192.combat.events, {
+        kind = "sfx",
+        name = "sciFiExplosion",
+        x = p192.go.x,
+        y = p192.go.y
+    });
+end;
+
+local u193 = { { 0.16, -23, 9 }, { 0.2, -19, 1.8 }, { 0.18, -21, 3.5 }, { 0.2, -19, -1.8 }, { 0.18, -21, -3.5 }, { 0.16, -23, -9 } };
+
+local function createArrowRain(p194) -- Line: 965
+    -- upvalues: u193 (copy), projectile (copy)
+    local go = p194.go;
+    local math_ceil_ret = math.ceil(p194.sk.aRai * (p194.combat.releasedCharge / 40));
+
+    for i = 1, math.min(math_ceil_ret, #u193) do
+        local v195 = u193[i];
+        local v196 = projectile("arrow", go.x, go.y, p194.scaleX, v195[1]);
+        v196.velY = v195[2];
+        v196.velX = v196.velX / v195[3];
+        v196.life = v196.life + 30;
+        table.insert(p194.combat.events, v196);
+        local _ = i;
+    end;
+end;
+
+local u197 = { { -10, 1.05, 35 }, { -12, 1.2, 35 }, { -16, 2, 42 }, { -11, 1.1, 35 }, { -13, 1.3, 30 } };
+
+local function arrowShoot(p198) -- Line: 982
+    -- upvalues: fx (copy), projectile (copy), u1 (copy), u197 (copy)
+    local combat = p198.combat;
+    local anim = p198.anim;
+    local go = p198.go;
+
+    if anim.frame == 92 or anim.frame == 485 then
+        if p198.keys.space then
+            anim.playing = false;
+
+            if combat.projType == "basic" then
+                if combat.ball == nil then
+                    combat.ball = {
+                        sx = 0.3,
+                        sy = 1
+                    };
+                    fx(p198, "chargeBall");
+                elseif combat.ball.sx < 2.7 then
+                    combat.ball.sx = combat.ball.sy + 0.11;
+                    combat.ball.sy = combat.ball.sx;
+                end;
+            end;
+        else
+            anim.playing = true;
+            combat.arrowCharge = not combat.ball and 0 or combat.ball.sx / 12;
+            combat.ball = nil;
+        end;
+    end;
+
+    if anim.frame == 96 or anim.frame == 486 then
+        local v199 = combat.projType == "piercing";
+        local v200 = projectile("arrow", go.x, go.y, p198.scaleX, not (combat.projType == "basic") and 0.9 or 0.78 + combat.arrowCharge, v199, not v199 and 1 or p198.sk.pAr);
+        v200.life = 30;
+        v200.velX = 45 * p198.scaleX;
+        table.insert(p198.combat.events, v200);
+        go.velX = go.velX - p198.scaleX;
+
+        if v199 then
+            local pierce = u1.MP.pierce;
+            local mp = p198.mp;
+            local v201 = math.max(1, p198.level) / 100;
+            local v202 = mp - pierce * math.ceil(v201);
+            p198.mp = math.max(0, v202);
+        end;
+
+        if combat.arrowCharge > 0.2299 then
+            local barrage = u1.MP.barrage;
+            local mp = p198.mp;
+            local v203 = math.max(1, p198.level) / 100;
+
+            if barrage * math.ceil(v203) <= mp then
+                local barrage2 = u1.MP.barrage;
+                local mp2 = p198.mp;
+                local v204 = math.max(1, p198.level) / 100;
+                local v205 = mp2 - barrage2 * math.ceil(v204);
+                p198.mp = math.max(0, v205);
+
+                for i = 1, p198.sk.bar - 1 do
+                    local v206 = u197[i];
+                    local v207;
+
+                    if v206 then
+                        local v208 = projectile("arrow", go.x, go.y, p198.scaleX, 0.4);
+                        v208.velY = v206[1];
+                        v208.velX = v208.velX / v206[2];
+                        v208.life = v206[3];
+                        table.insert(p198.combat.events, v208);
+                        v207 = i;
+                    else
+                        v207 = i;
+                    end;
+                end;
+            else
+                table.insert(p198.combat.events, {
+                    kind = "alert",
+                    text = "not enough MP"
+                });
+            end;
+        end;
+
+        combat.arrowCharge = 0;
+        table.insert(p198.combat.events, {
+            kind = "sfx",
+            name = "bow",
+            x = p198.go.x,
+            y = p198.go.y
+        });
+    end;
+end;
+
+local u209 = {
+    [80] = true,
+    [103] = true,
+    [157] = true,
+    [171] = true,
+    [206] = true,
+    [405] = true,
+    [415] = true,
+    [427] = true,
+    [444] = true
+};
+local u210 = {
+    [118] = true,
+    [107] = true,
+    [161] = true,
+    [170] = true,
+    [184] = true,
+    [195] = true,
+    [431] = true,
+    [448] = true,
+    [459] = true,
+    [470] = true
+};
+u1.MAGIC_FRAMES = u209;
+u1.MAGIC2_FRAMES = u210;
+local u211 = { -10, -6, 3, 5 };
+u1.hooks = {
+    sfx = sfx,
+    onSpace = u1.pressSpace,
+
+    onC = function(p212) -- Line: 518, Name: pressC
+        -- upvalues: Physics2D (copy), u1 (copy)
+        if p212.weapon.name == "fishing pole" then
+            if not (Physics2D.isAttacking(p212) or (p212.keys.c or p212.anim.label == "ducking")) then
+                Physics2D.gotoAndPlay(p212, p212.ridingPet and "pet attack" or "attack");
+                p212.combat.lastAttack = p212.anim.label;
+                p212.attackCounter = 0;
+                table.insert(p212.combat.events, {
+                    kind = "sfx",
+                    name = "swoosh1",
+                    x = p212.go.x,
+                    y = p212.go.y
+                });
+            end;
+        else
+            u1.pressSpace(p212, "c");
+        end;
+    end,
+
+    onFrame = function(p213) -- Line: 1039, Name: onFrame
+        -- upvalues: u2 (copy), Physics2D (copy), u1 (copy), doGrenadeAttack (copy), archerDownStabDone (copy), warriorDownSlashDone (copy), fx (copy), createArrowRain (copy), projectile (copy), arrowShoot (copy)
+        local combat = p213.combat;
+        local anim = p213.anim;
+        local go = p213.go;
+        local keys = p213.keys;
+        local weapon = p213.weapon;
+        local v214 = u2[anim.label];
+        combat.move = v214;
+
+        if v214 and anim.frame == v214.endFrame then
+            Physics2D.gotoAndPlay(p213, v214.resetFrameString or "standing");
+        end;
+
+        if weapon.sRate > 0 and (anim.label == "ducking" and (keys.down and keys.space)) then
+            v214 = u2["grenade attack"];
+            combat.move = v214;
+
+            if combat.chargeAmount == u1.MAX_CHARGE and p213.sk.gren > 1 then
+                local grenade = u1.MP.grenade;
+                local mp = p213.mp;
+                local v215 = math.max(1, p213.level) / 100;
+
+                if grenade * math.ceil(v215) <= mp then
+                    doGrenadeAttack(p213);
+                    combat.chargeAmount = 0;
+                end;
+            end;
+        end;
+
+        if v214 and (anim.frame == v214.chargeFrame and v214.key1 ~= 0) then
+            anim.playing = not keys.space;
+
+            if combat.chargeAmount < u1.MAX_CHARGE then
+                combat.chargeAmount = combat.chargeAmount + 1;
+                table.insert(p213.combat.events, {
+                    kind = "shake",
+                    a = 10,
+                    b = 1
+                });
+
+                if combat.chargeAmount == u1.MAX_CHARGE and v214 == u2["grenade attack"] then
+                    if p213.sk.gren <= 1 then
+                        table.insert(p213.combat.events, {
+                            kind = "alert",
+                            text = "your grenade attack skill is not high enough level to use"
+                        });
+                    else
+                        local grenade = u1.MP.grenade;
+                        local mp = p213.mp;
+                        local v216 = math.max(1, p213.level) / 100;
+
+                        if grenade * math.ceil(v216) > mp then
+                            table.insert(p213.combat.events, {
+                                kind = "alert",
+                                text = "not enough MP"
+                            });
+                        end;
+                    end;
+                end;
+            else
+                table.insert(p213.combat.events, {
+                    kind = "shake",
+                    a = 11,
+                    b = 2
+                });
+            end;
+
+            combat.releasedCharge = combat.chargeAmount;
+        else
+            combat.chargeAmount = 0;
+        end;
+
+        if p213.weapon2 ~= nil and (weapon.defense == 0 and (v214 and v214.endDmgFrame - math.floor((v214.endDmgFrame - v214.startDmgFrame) / 2) == anim.frame)) then
+            combat.canDamage = true;
+            table.insert(p213.combat.events, {
+                kind = "sfx",
+                name = "swoosh2",
+                x = p213.go.x,
+                y = p213.go.y
+            });
+        end;
+
+        if anim.frame == 962 or (anim.frame == 966 or (anim.frame == 969 or anim.frame == 972)) then
+            combat.canDamage = true;
+        end;
+
+        if anim.frame == u2["down stab"].chargeFrame then
+            if go.onGround then
+                archerDownStabDone(p213);
+            else
+                anim.playing = false;
+            end;
+        end;
+
+        if anim.frame == u2["down slash"].chargeFrame then
+            if go.onGround then
+                warriorDownSlashDone(p213);
+            else
+                anim.playing = false;
+            end;
+        end;
+
+        if anim.frame >= 277 and anim.frame <= 283 then
+            if anim.frame == 277 then
+                go.velX = go.velX + combat.releasedCharge * 3 * p213.scaleX;
+            end;
+
+            if go.counter % 3 == 0 and combat.releasedCharge >= 20 then
+                fx(p213, "dashCloud", {
+                    y = go.y + 45,
+                    dir = -p213.scaleX,
+                    charge = combat.releasedCharge
+                });
+            end;
+        end;
+
+        if anim.frame == 264 then
+            local rain = u1.MP.rain;
+            local mp = p213.mp;
+            local v217 = math.max(1, p213.level) / 100;
+            local v218 = mp - rain * math.ceil(v217);
+            p213.mp = math.max(0, v218);
+            table.insert(p213.combat.events, {
+                kind = "sfx",
+                name = "bow",
+                x = p213.go.x,
+                y = p213.go.y
+            });
+            createArrowRain(p213);
+        end;
+
+        if anim.frame > 760 and (anim.frame < 770 and combat.conBullets < u1.GUN_BURST) then
+            local math_max_ret = math.max(1, weapon.sRate);
+
+            if keys.space then
+                if go.counter % math_max_ret == 0 then
+                    anim.playing = true;
+                elseif anim.frame > 766 then
+                    anim.frame = 764;
+                    anim.playing = false;
+                end;
+            else
+                anim.playing = true;
+            end;
+
+            if anim.frame == 765 then
+                combat.conBullets = combat.conBullets + 1;
+                local v219 = projectile("bullet", go.x + (p213.moveDir > 0 and -10 or 10), go.y, 1, 0.75);
+                v219.velX = 0;
+                v219.velY = -30;
+                table.insert(p213.combat.events, v219);
+                table.insert(p213.combat.events, {
+                    kind = "sfx",
+                    name = "gun",
+                    x = p213.go.x,
+                    y = p213.go.y
+                });
+            end;
+        end;
+
+        if anim.frame == u2["summon thunder"].chargeFrame + 1 or anim.frame == 556 then
+            table.insert(p213.combat.events, {
+                kind = "thunder",
+                x = go.x,
+                y = go.y,
+                charge = combat.releasedCharge
+            });
+        end;
+
+        if anim.label == "shoot bow" or anim.label == "pet shoot bow" then
+            arrowShoot(p213);
+        end;
+
+        if anim.frame == 873 then
+            fx(p213, "groundStab", {
+                charge = combat.releasedCharge
+            });
+            table.insert(p213.combat.events, {
+                kind = "sfx",
+                name = "sciFiExplosion",
+                x = p213.go.x,
+                y = p213.go.y
+            });
+        end;
+
+        if anim.frame == 944 then
+            local v220 = 639 * (p213.sk.cirMa / 6);
+            combat.beam = {
+                w = 125,
+                x = go.x - 62.5,
+                y = go.y - v220 + 45,
+                h = v220
+            };
+            fx(p213, "beam", {
+                bx = combat.beam.x,
+                by = combat.beam.y,
+                bh = v220
+            });
+            table.insert(p213.combat.events, {
+                kind = "sfx",
+                name = "lightBeam",
+                x = p213.go.x,
+                y = p213.go.y
+            });
+        end;
+    end,
+
+    checkUnDoneKey = function(p221) -- Line: 588, Name: checkUnDoneKey
+        -- upvalues: u1 (copy), Physics2D (copy)
+        local combat = p221.combat;
+
+        if combat.unDoneKey and (not p221.keys[combat.unDoneKey] and p221.go.counter - combat.unDoneTime < u1.BUFFER_FRAMES) then
+            local label = p221.anim.label;
+
+            if label == "standing" or (label == "running" or (label == "pet standing" or (label == "pet walking" or (combat.move and (combat.move.earliestCombo or 0) or 0) <= p221.attackCounter))) then
+                local unDoneKey = combat.unDoneKey;
+                combat.unDoneKey = nil;
+                Physics2D.keyDown(p221, unDoneKey, u1.hooks);
+                Physics2D.keyUp(p221, unDoneKey);
+
+                if unDoneKey == "c" then
+                    p221.combat.conBullets = 0;
+                    local BITS = u1.BITS;
+
+                    if bit32.band(p221.mask, BITS.attack + BITS.dash + BITS.downAttack + BITS.upAttack) == 0 then
+                        Physics2D.keyUp(p221, "space");
+                    end;
+
+                    local fishing = p221.fishing;
+
+                    if fishing then
+                        p221.fishing = nil;
+                        p221.anim.playing = true;
+                        table.insert(p221.combat.events, {
+                            kind = "fishStop",
+                            x = fishing.x,
+                            y = fishing.y
+                        });
+                    end;
+                end;
+
+                combat.conBullets = 0;
+            end;
+        end;
+    end,
+
+    afterKeys = function(p222, p223) -- Line: 1178, Name: afterKeys
+        -- upvalues: twoKeysChecker (copy), u1 (copy), projectile (copy), BodyParts (copy), u211 (copy), Gathering (copy), castCheck (copy), u209 (copy), u210 (copy)
+        twoKeysChecker(p222);
+        local combat = p222.combat;
+        local anim = p222.anim;
+        local go = p222.go;
+        local weapon = p222.weapon;
+        local frame = anim.frame;
+
+        if frame == 238 or (frame == 242 or frame == 246) then
+            if frame == 238 then
+                local triple = u1.MP.triple;
+                local mp = p222.mp;
+                local v224 = math.max(1, p222.level) / 100;
+                local v225 = mp - triple * math.ceil(v224);
+                p222.mp = math.max(0, v225);
+            end;
+
+            local v226 = projectile("arrow", go.x, go.y, p222.scaleX, 0.92);
+            v226.velX = 40 * p222.scaleX;
+            v226.life = 7 + p222.sk.tSh * 2;
+            table.insert(p222.combat.events, v226);
+            table.insert(p222.combat.events, {
+                kind = "sfx",
+                name = "bow",
+                x = p222.go.x,
+                y = p222.go.y
+            });
+        end;
+
+        local v227;
+
+        if frame > 596 then
+            v227 = frame < 605;
+        else
+            v227 = false;
+        end;
+
+        if combat.conBullets >= u1.GUN_BURST and (p222.keys.space or p222.keys.c) then
+            combat.conBullets = 0;
+        end;
+
+        if (v227 or frame > 749 and frame < 758) and combat.conBullets < u1.GUN_BURST then
+            if p222.keys.space or p222.keys.c then
+                local shotAt = p222.combat.shotAt;
+                local v228 = not shotAt and (1 / 0) or p222.go.counter - shotAt;
+
+                if v228 < 0 and true or math.max(1, p222.weapon.sRate) - 1 <= v228 then
+                    anim.playing = true;
+                elseif (v227 and 601 or 754) < anim.frame then
+                    anim.frame = v227 and 599 or 752;
+                    anim.playing = false;
+                end;
+            else
+                local shotAt = p222.combat.shotAt;
+                local v229 = not shotAt and (1 / 0) or p222.go.counter - shotAt;
+
+                if v229 < 0 and true or math.max(1, p222.weapon.sRate) - 1 <= v229 then
+                    anim.playing = true;
+                end;
+            end;
+
+            if anim.frame == (v227 and 600 or 753) then
+                combat.conBullets = combat.conBullets + 1;
+                combat.shotAt = go.counter;
+                local v230 = go.x + (BodyParts.weaponWidth(weapon.name, anim.frame) - 10) * p222.scaleX;
+                local v231 = 0;
+
+                while true do
+                    local v232;
+
+                    if true then
+                        if combat.projType == "basic" then
+                            v232 = 1;
+                        else
+                            local shotgun = u1.MP.shotgun;
+                            local mp = p222.mp;
+                            local v233 = math.max(1, p222.level) / 100;
+                            v232 = shotgun * math.ceil(v233) > mp and 1 or p222.sk.sgun;
+                        end;
+                    end;
+
+                    if v231 >= v232 then
+                        break;
+                    end;
+
+                    if combat.projType == "shotgun" and v231 == 1 then
+                        local shotgun = u1.MP.shotgun;
+                        local mp = p222.mp;
+                        local v234 = math.max(1, p222.level) / 100;
+                        local v235 = mp - shotgun * math.ceil(v234);
+                        p222.mp = math.max(0, v235);
+                    end;
+
+                    go.velX = go.velX - p222.moveDir;
+                    local v236 = projectile("bullet", v230, go.y - (v227 and 18 or 8), p222.scaleX, 1, false, 1);
+                    v236.velX = v236.velX * 1.5;
+                    local v237 = v236.life * (0.25 + p222.sk.bDi / 180);
+                    local v238;
+
+                    if v237 >= 0 then
+                        v238 = math.floor(v237);
+                    else
+                        v238 = math.ceil(v237);
+                    end;
+
+                    v236.life = v238;
+                    v236.velY = u211[v231] or v236.velY;
+                    table.insert(p222.combat.events, v236);
+                    v231 = v231 + 1;
+                end;
+
+                if combat.projType == "shotgun" and (combat.byKey and bit32.band(p222.mask, u1.BITS.dash) == 0) then
+                    combat.projType = "basic";
+                end;
+
+                table.insert(p222.combat.events, {
+                    kind = "sfx",
+                    name = "gun",
+                    x = p222.go.x,
+                    y = p222.go.y
+                });
+            end;
+        end;
+
+        if p223 then
+            local fishing = p222.fishing;
+
+            if fishing then
+                if Gathering.checkSpot(p223.probe, fishing.x, fishing.y) and not fishing.stopSink then
+                    fishing.y = fishing.y + Gathering.SINK;
+                else
+                    fishing.stopped = true;
+                end;
+            end;
+
+            castCheck(p222, p223);
+        end;
+
+        local weapon2 = p222.weapon2;
+        local v239 = weapon.isMagic and u209[frame];
+        local v240;
+
+        if weapon2 == nil then
+            v240 = false;
+        else
+            v240 = weapon2.isMagic and u210[frame];
+        end;
+
+        local magic = u1.MP.magic;
+        local mp = p222.mp;
+        local v241 = math.max(1, p222.level) / 100;
+
+        if magic * math.ceil(v241) > mp or not (v239 or v240) then
+            if v239 or v240 then
+                table.insert(p222.combat.events, {
+                    kind = "alert",
+                    text = "not enough MP"
+                });
+            end;
+
+            return;
+        end;
+
+        local magic2 = u1.MP.magic;
+        local mp2 = p222.mp;
+        local v242 = math.max(1, p222.level) / 100;
+        local v243 = mp2 - magic2 * math.ceil(v242);
+        p222.mp = math.max(0, v243);
+        local v244;
+
+        if frame == 171 then
+            v244 = -p222.scaleX;
+        else
+            v244 = p222.scaleX;
+        end;
+
+        for i = 0, p222.sk.mShot do
+            local v245 = projectile("magic", go.x + (i * 15 + 10) * p222.scaleX, go.y + i * 8, v244);
+            v245.secondary = v240 == true;
+            table.insert(p222.combat.events, v245);
+            local _ = i;
+        end;
+
+        table.insert(p222.combat.events, {
+            kind = "sfx",
+            name = "magicSwing",
+            x = p222.go.x,
+            y = p222.go.y
+        });
+    end,
+
+    lunge = function(p246) -- Line: 1260, Name: lunge
+        local anim = p246.anim;
+        local label = anim.label;
+        local frame = anim.frame;
+        local v247 = label == "attack" and frame < 80 and not p246.keys.c;
+
+        if not v247 then
+            if label == "attack stab" and frame < 139 or (label == "attack upward" and frame < 149 or (label == "attack single" and frame < 163 or (label == "attack single stab" and frame < 108 or (label == "attack shield" and frame < 121 or (label == "attack single multi" and frame < 173 or (label == "attack shield upward" and frame < 188 or (label == "attack shield stab" and frame < 198 or (label == "attack magic upward" and frame < 209 or label == "power attack" and frame < 277)))))))) then
+                v247 = true;
+            else
+                v247 = label == "pet attack" and frame < 407 and not p246.keys.c;
+
+                if not v247 then
+                    if label == "pet attack upward" and frame < 418 or (label == "pet attack dual" and frame < 432 or (label == "pet attack dual 2" and frame < 449 or label == "pet attack shield" and frame < 461)) then
+                        v247 = true;
+                    elseif label == "pet attack shield 2" then
+                        v247 = frame < 472;
+                    else
+                        v247 = false;
+                    end;
+                end;
+            end;
+        end;
+
+        return v247;
+    end
+};
+local u248 = {
+    dash = true,
+    downAttack = "down",
+    upAttack = "up"
+};
+local u249 = u1.BITS.attack + u1.BITS.dash + u1.BITS.downAttack + u1.BITS.upAttack;
+
+local function pressSkill(p250: any, p251: string) -- Line: 1287
+    -- upvalues: u248 (copy), Physics2D (copy), u1 (copy)
+    local v252 = u248[p251];
+
+    if p251 == "dash" then
+        v252 = p250.scaleX < 0 and "left" or "right";
+        Physics2D.keyUp(p250, v252);
+
+        if p250.weapon.sRate > 0 then
+            table.clear(p250.ks.presses);
+        end;
+    end;
+
+    p250.keys.space = false;
+    p250.combat.byKey = true;
+    Physics2D.keyDown(p250, v252, u1.hooks);
+    Physics2D.keyDown(p250, "space", u1.hooks);
+end;
+
+local function releaseSkill(p253: any, p254: string, p255: number) -- Line: 1303
+    -- upvalues: u1 (copy), u248 (copy), Physics2D (copy), u249 (copy)
+    local BITS = u1.BITS;
+
+    for _, v in p254 == "dash" and { "left", "right" } or { u248[p254] } do
+        if p253.keys[v] and bit32.band(p255, BITS[v]) == 0 then
+            Physics2D.keyUp(p253, v);
+        end;
+    end;
+
+    if bit32.band(p255, u249) == 0 then
+        Physics2D.keyUp(p253, "space");
+    end;
+end;
+
+local function waitingSkill(p256) -- Line: 1315
+    -- upvalues: u1 (copy), Physics2D (copy), u248 (copy), pressSkill (copy), releaseSkill (copy)
+    local combat = p256.combat;
+    local waits = combat.waits;
+
+    if not waits then
+        return;
+    end;
+
+    if p256.dead or (p256.fishing or p256.go.counter - combat.waitsSince >= u1.BUFFER_FRAMES) then
+        combat.waits = nil;
+
+        return;
+    end;
+
+    local v257;
+
+    if Physics2D.isAttacking(p256) and p256.attackCounter >= 3 then
+        local label = p256.anim.label;
+        v257 = p256.weapon.sRate > 0 and (p256.combat.projType == "basic" and (label == "shoot gun" or label == "pet shoot gun"));
+    else
+        v257 = true;
+    end;
+
+    if v257 then
+        combat.waits = nil;
+        combat.unDoneKey = nil;
+        table.clear(p256.ks.presses);
+
+        if waits ~= "dash" then
+            p256.keys[u248[waits]] = false;
+        end;
+
+        pressSkill(p256, waits);
+
+        if bit32.band(p256.mask, u1.BITS[waits]) == 0 then
+            releaseSkill(p256, waits, p256.mask);
+        end;
+    end;
+end;
+
+function u1.applyMask(p258: any, p259: number) -- Line: 1338
+    -- upvalues: u1 (copy), u249 (copy), Physics2D (copy), u248 (copy), releaseSkill (copy), pressSkill (copy)
+    local mask = p258.mask;
+    local BITS = u1.BITS;
+    local v260 = {};
+
+    if p259 == mask then
+        return v260;
+    end;
+
+    local hooks = u1.hooks;
+
+    for _, v in u1.ORDER do
+        local v261 = BITS[v];
+
+        if bit32.band(mask, v261) ~= 0 and bit32.band(p259, v261) == 0 then
+            if v == "attack" then
+                if bit32.band(p259, u249) == 0 then
+                    Physics2D.keyUp(p258, "space");
+                end;
+
+                p258.combat.conBullets = 0;
+            elseif u248[v] then
+                releaseSkill(p258, v, p259);
+            elseif v == "block" then
+                Physics2D.keyUp(p258, "v");
+            elseif v == "tool" then
+                Physics2D.keyUp(p258, "c");
+                p258.combat.conBullets = 0;
+                local BITS2 = u1.BITS;
+
+                if bit32.band(p258.mask, BITS2.attack + BITS2.dash + BITS2.downAttack + BITS2.upAttack) == 0 then
+                    Physics2D.keyUp(p258, "space");
+                end;
+
+                local fishing = p258.fishing;
+
+                if fishing then
+                    p258.fishing = nil;
+                    p258.anim.playing = true;
+                    table.insert(p258.combat.events, {
+                        kind = "fishStop",
+                        x = fishing.x,
+                        y = fishing.y
+                    });
+                end;
+            elseif v == "giveEnergy" then
+                Physics2D.keyUp(p258, "o");
+            elseif v == "trick" then
+                Physics2D.keyUp(p258, "k");
+            elseif v ~= "pickUp" and v ~= "upTap" then
+                Physics2D.keyUp(p258, v);
+            end;
+        end;
+    end;
+
+    for _, v in u1.ORDER do
+        local v262 = BITS[v];
+
+        if bit32.band(mask, v262) == 0 and bit32.band(p259, v262) ~= 0 then
+            v260[v] = true;
+
+            if v == "attack" then
+                p258.combat.byKey = bit32.band(p259, BITS.dash) ~= 0;
+                Physics2D.keyDown(p258, "space", hooks);
+            elseif u248[v] then
+                pressSkill(p258, v);
+                v260.down = v == "downAttack" and true or v260.down;
+            elseif v == "block" then
+                Physics2D.keyDown(p258, "v", hooks);
+            elseif v == "tool" then
+                Physics2D.keyDown(p258, "c", hooks);
+            elseif v == "giveEnergy" then
+                Physics2D.keyDown(p258, "o", hooks);
+            elseif v == "trick" then
+                Physics2D.keyDown(p258, "k", hooks);
+            elseif v == "upTap" then
+                if bit32.band(p259, BITS.up) == 0 then
+                    Physics2D.keyDown(p258, "up", hooks);
+                    Physics2D.keyUp(p258, "up");
+                end;
+            elseif v ~= "pickUp" then
+                Physics2D.keyDown(p258, v, hooks);
+            end;
+        end;
+    end;
+
+    p258.mask = p259;
+
+    return v260;
+end;
+
+function u1.pipeStep(u263, p264) -- Line: 1404
+    -- upvalues: Physics2D (copy)
+    Physics2D.pipes(u263.go, p264, function(p265: boolean, p266: number, p267: number, p268: number, p269: number) -- Line: 1405
+        -- upvalues: u263 (copy)
+        table.insert(u263.combat.events, {
+            kind = "pipe",
+            out = p265,
+            x = p266,
+            y = p267,
+            sx = p268,
+            sy = p269
+        });
+    end);
+end;
+
+u1.FALL_END = 700;
+
+function u1.fallStep(p270, p271) -- Line: 1413
+    -- upvalues: u1 (copy), Physics2D (copy)
+    p270.combat.events = {};
+    local go = p270.go;
+
+    if not p271.H or go.y <= p271.H + u1.FALL_END then
+        Physics2D.endSlide(go);
+        Physics2D.applyGravity(go, Physics2D.G, p271);
+    end;
+
+    u1.pipeStep(p270, p271);
+end;
+
+function u1.step(u272: any, p273: number, p274: any) -- Line: 1424
+    -- upvalues: u1 (copy), goOn (copy), waitingSkill (copy), Physics2D (copy)
+    u272.combat.events = {};
+    u272.landWidth = p274.cols and p274.cols * 165;
+    local v275 = bit32.band(p273, u1.BITS.steer) ~= 0;
+    u272.thumb = bit32.band(p273, u1.BITS.thumb) ~= 0;
+    local v276 = u1.applyMask(u272, v275 and 0 or bit32.band(p273, u1.ALL_BITS));
+    goOn(u272, v275 and 0 or p273);
+    waitingSkill(u272);
+
+    if u272.jumpWait > 0 then
+        if u272.dead or v275 then
+            u272.jumpWait = 0;
+        elseif (u272.go.onGround or Physics2D.climbs(u272)) and not Physics2D.isAttacking(u272) then
+            u272.jumpWait = 0;
+            local up = u272.keys.up;
+            u272.keys.up = false;
+            Physics2D.keyDown(u272, "up", u1.hooks);
+
+            if not up then
+                Physics2D.keyUp(u272, "up");
+            end;
+        else
+            u272.jumpWait = u272.jumpWait - 1;
+        end;
+    end;
+
+    Physics2D.stepHero(u272, p274, u1.hooks);
+    Physics2D.bouncePads(u272.go, p274, function(p277) -- Line: 1449
+        -- upvalues: u272 (copy)
+        table.insert(u272.combat.events, {
+            kind = "bounce",
+            ix = p277.ix,
+            iy = p277.iy
+        });
+    end);
+    u1.pipeStep(u272, p274);
+    u272.tick = u272.tick + 1;
+
+    return v276, u272.combat.events;
+end;
+
+function u1.damageableMove(p278) -- Line: 1458
+    local combat = p278.combat;
+    local move = combat.move;
+
+    if not (combat.canDamage and (move and p278.anim.label == move.name)) then
+        return nil;
+    end;
+
+    local frame = p278.anim.frame;
+
+    if move.startDmgFrame > 0 and (move.startDmgFrame <= frame and frame <= move.endDmgFrame) then
+        return move;
+    end;
+
+    return nil;
+end;
+
+local u279 = { "x", "y", "velX", "velY", "onGround", "jumps", "accelDownMultiplier", "dropThroughCounter", "onWallFlag", "prevFrameOnWall", "onWallCounter", "counter", "groundFriction", "originalFriction", "inWater", "wasInWater" };
+
+function u1.snapshot(p280) -- Line: 1474
+    -- upvalues: u279 (copy)
+    local go = p280.go;
+    local v281 = {
+        go = {},
+        anim = {
+            label = p280.anim.label,
+            frame = p280.anim.frame,
+            playing = p280.anim.playing
+        }
+    };
+
+    for _, v in u279 do
+        v281.go[v] = go[v];
+    end;
+
+    v281.go.prevZeroBounds = table.clone(go.prevZeroBounds);
+    v281.go.pipe = go.pipe;
+    local scaleX = p280.scaleX;
+    local attackCounter = p280.attackCounter;
+    local mp = p280.mp;
+    v281.moveDir = p280.moveDir;
+    v281.scaleX = scaleX;
+    v281.attackCounter = attackCounter;
+    v281.mp = mp;
+    local jumpedWhileDashing = p280.jumpedWhileDashing;
+    local offGroundCounter = p280.offGroundCounter;
+    local flyCounter = p280.flyCounter;
+    v281.flaps = p280.flaps;
+    v281.jumpedWhileDashing = jumpedWhileDashing;
+    v281.offGroundCounter = offGroundCounter;
+    v281.flyCounter = flyCounter;
+    v281.keys = table.clone(p280.keys);
+    v281.mask = p280.mask;
+    v281.jumpWait = p280.jumpWait;
+    v281.sprint = p280.sprint;
+    v281.wallPull = p280.wallPull;
+    v281.ks = {
+        counter = p280.ks.counter,
+        presses = table.clone(p280.ks.presses)
+    };
+    local combat = p280.combat;
+    local v282 = {
+        lastAttack = combat.lastAttack,
+        canDamage = combat.canDamage
+    };
+    v282.moveName = combat.move and combat.move.name;
+    v282.unDoneKey = combat.unDoneKey;
+    v282.unDoneTime = combat.unDoneTime;
+    v282.heldFor = combat.heldFor;
+    v282.conBullets = combat.conBullets;
+    v282.shotAt = combat.shotAt;
+    v282.projType = combat.projType;
+    v282.waits = combat.waits;
+    v282.waitsSince = combat.waitsSince;
+    v282.byKey = combat.byKey;
+    local v283 = combat.ball and table.clone(combat.ball);
+    v282.ball = v283;
+    v282.arrowCharge = combat.arrowCharge;
+    v282.chargeAmount = combat.chargeAmount;
+    v282.releasedCharge = combat.releasedCharge;
+    v282.chained = combat.chained;
+    local v284 = combat.beam and table.clone(combat.beam);
+    v282.beam = v284;
+    v281.combat = v282;
+    v281.dead = p280.dead;
+    v281.guard = p280.guard;
+    local v285 = p280.fishing and table.clone(p280.fishing);
+    v281.fishing = v285;
+
+    return v281;
+end;
+
+function u1.restore(p286, p287) -- Line: 1502
+    -- upvalues: u279 (copy), u2 (copy)
+    local go = p286.go;
+
+    for _, v in u279 do
+        go[v] = p287.go[v];
+    end;
+
+    go.prevZeroBounds = table.clone(p287.go.prevZeroBounds);
+    local v288 = p287.go.pipe == nil;
+    go.pipe = p287.go.pipe;
+    go.doApplyGravity = v288;
+    local anim = p286.anim;
+    local anim2 = p286.anim;
+    local frame = p287.anim.frame;
+    local playing = p287.anim.playing;
+    p286.anim.label = p287.anim.label;
+    anim.frame = frame;
+    anim2.playing = playing;
+    local scaleX = p287.scaleX;
+    local attackCounter = p287.attackCounter;
+    local mp = p287.mp;
+    p286.moveDir = p287.moveDir;
+    p286.scaleX = scaleX;
+    p286.attackCounter = attackCounter;
+    p286.mp = mp;
+    local jumpedWhileDashing = p287.jumpedWhileDashing;
+    local offGroundCounter = p287.offGroundCounter;
+    local flyCounter = p287.flyCounter;
+    p286.flaps = p287.flaps;
+    p286.jumpedWhileDashing = jumpedWhileDashing;
+    p286.offGroundCounter = offGroundCounter;
+    p286.flyCounter = flyCounter;
+    p286.keys = table.clone(p287.keys);
+    p286.mask = p287.mask;
+    p286.jumpWait = p287.jumpWait or 0;
+    p286.sprint = p287.sprint;
+    p286.wallPull = p287.wallPull;
+    p286.ks = {
+        counter = p287.ks.counter,
+        presses = table.clone(p287.ks.presses)
+    };
+    local combat = p286.combat;
+    local canDamage = p287.combat.canDamage;
+    combat.lastAttack = p287.combat.lastAttack;
+    combat.canDamage = canDamage;
+    combat.move = p287.combat.moveName and u2[p287.combat.moveName];
+    local unDoneTime = p287.combat.unDoneTime;
+    local conBullets = p287.combat.conBullets;
+    local projType = p287.combat.projType;
+    combat.unDoneKey = p287.combat.unDoneKey;
+    combat.unDoneTime = unDoneTime;
+    combat.conBullets = conBullets;
+    combat.projType = projType;
+    local v289 = p287.combat.heldFor or 0;
+    combat.shotAt = p287.combat.shotAt;
+    combat.heldFor = v289;
+    local v290 = p287.combat.waitsSince or 0;
+    local v291 = p287.combat.byKey == true;
+    combat.waits = p287.combat.waits;
+    combat.waitsSince = v290;
+    combat.byKey = v291;
+    local v292 = p287.combat.ball and table.clone(p287.combat.ball);
+    combat.ball = v292;
+    combat.arrowCharge = p287.combat.arrowCharge;
+    local v293 = p287.combat.releasedCharge or 0;
+    local v294 = p287.combat.chained or 0;
+    combat.chargeAmount = p287.combat.chargeAmount or 0;
+    combat.releasedCharge = v293;
+    combat.chained = v294;
+    local v295 = p287.combat.beam and table.clone(p287.combat.beam);
+    combat.beam = v295;
+    p286.dead = p287.dead;
+    p286.guard = p287.guard;
+    local v296 = p287.fishing and table.clone(p287.fishing);
+    p286.fishing = v296;
+end;
+
+return u1;

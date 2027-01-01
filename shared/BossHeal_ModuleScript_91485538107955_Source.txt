@@ -1,0 +1,55 @@
+-- Decompiled with Potassium's decompiler.
+
+local u1 = {
+    ON_SERVER = true,
+    ORIGINAL = {
+        [72] = 120,
+        [27] = 150
+    },
+    AREAS = {
+        [72] = {
+            kind = "Carnelia",
+            amount = 0.5
+        },
+        [27] = {
+            kind = "giant goo cube",
+            amount = 0.8
+        }
+    }
+};
+
+function u1.perFrame(p2: number?, p3: string?, p4: number) -- Line: 25
+    -- upvalues: u1 (copy)
+    if p2 then
+        p2 = u1.AREAS[p2];
+    end;
+
+    if not p2 or p2.kind ~= p3 then
+        return 0;
+    end;
+
+    local v5 = math.max(0, p4 - 1) * p2.amount;
+
+    return math.floor(v5);
+end;
+
+function u1.add(p6: number, p7: number, p8: number) -- Line: 33
+    if p6 <= 0 or p7 <= p6 then
+        return p6;
+    end;
+
+    return math.min(p7, p6 + p8);
+end;
+
+function u1.serverStep(p9: number, p10: any, p11: number, p12: boolean?) -- Line: 41
+    -- upvalues: u1 (copy)
+    if p12 == nil then
+        p12 = u1.ON_SERVER;
+    end;
+
+    if p12 then
+        p10.health = u1.add(p10.health, p10.totalHealth, u1.perFrame(p9, p10.kind, p11));
+    end;
+end;
+
+return u1;

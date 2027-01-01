@@ -1,0 +1,111 @@
+-- Decompiled with Potassium's decompiler.
+
+local Names = require(script.Parent:WaitForChild("Names"));
+local u1 = {
+    ENEMIES = table.freeze({
+        ["yellow hairy monster"] = { { "and even infant humans if left unattended", "and even a hero\'s lunch if it is left unattended" } },
+        ["drill bot"] = { { "created from giving them", "created from, giving them" } },
+        sasquatch = { { "Unbelievably  powerful", "Unbelievably powerful" }, { "plants or animal.", "plants or animals." } },
+        aipster = { { "monkey whose bodies are", "monkey whose body is" }, { "After just 1 week of being born, they were begin to show", "Just 1 week after being born, they begin to show" } },
+        kraw = { { "very scummy hairy", "very scummy, hairy" } },
+        mongrel = { { "the scientists goal", "the scientists\' goal" } },
+        penguin = { { "cold snowy", "cold, snowy" }, { "the slight edge defensively", "a slight edge defensively" } },
+        magmagon = { { "an imbreded monster than has", "a crossbred monster that has" }, { "extremely hard making", "extremely hard, making" }, { "less than four", "fewer than four" } },
+        ["brick monster"] = { { "a combination of brick combined with the goo cube", "a combination of brick and the goo cube" }, { "survive from eating", "survive on eating" }, { "does little to damage to", "does little to no damage to" } },
+        ["mushroom squish"] = { { "mooshy", "mushy" } },
+        leafling = { { "creatures, they eat", "creatures; they eat" } },
+        ["great frog"] = { { "intelligence  is", "intelligence is" }, { "incredible strength most", "incredible strength, most" } },
+        ["omega fluff"] = { { "sasquatch it just one bite", "sasquatch in just one bite" } },
+        repguana = { { "most prestige heroes", "most prestigious heroes" }, { "light weight", "lightweight" } },
+        fishurn = { { "wide spread eyes", "wide-set eyes" } },
+        ["mushroom ball"] = { { "hard shelled", "hard-shelled" } },
+        chirplet = { { "It can however, still", "It can, however, still" }, { "survives from eating", "survives by eating" }, { "highly accurate eyes able", "highly accurate sight, able" } },
+        ["giant goo cube"] = { { "lack of brain", "lack of a brain" }, { "a very large health", "a very large amount of health" } },
+        ["yellow puff monster"] = { { "Big, mean, and scary the", "Big, mean, and scary, the" } },
+        ["titanium vulture"] = { { "This light weight", "This lightweight" }, { "sections enabling them to cut enemies inflicting", "sections, enabling them to cut enemies and inflict" }, { "Titanium vulture only appear on", "Titanium vultures only appear in" } },
+        ["goo cube"] = { { "goo filled", "goo-filled" }, { "their large healths", "their large health" } },
+        leaflet = { { "very large quantity", "very large quantities" }, { "new founded", "newfound" } },
+        ["mushroom bird"] = { { "helps protects its head", "helps protect it" }, { "the birds brain", "the bird\'s brain" }, { "the birds life", "the bird\'s life" } },
+        ["bouncing mushroom"] = { { "When the seed from", "When the seeds from" }, { "large size Bouncing", "large size, Bouncing" } },
+        ["night stalker"] = { { "Blind dinosaurs, the", "A blind dinosaur, the" }, { "feasts off of", "feasts on" } },
+        flockling = { { "just my the sound", "just by the sound" }, { "a sharp pierce in", "a sharp wound in" }, { "adequate armor", "adequate armor." } },
+        ["orange crazy"] = { { "faster movement", "fast movement" }, { "Mushroom Squish.", "Mushroom Squishes." } },
+        proteum = { { "infused in their body", "infused in their bodies" }, { "within one chomp", "in one chomp" }, { "On average one", "On average, one" }, { "50 - 70", "50 to 70" } },
+        ["lotus eye"] = { { "smaller eyes its vision", "smaller eyes, its vision" }, { "spider like legs they", "spider-like legs, they" } },
+        kreeton = { { "rock like", "rock-like" }, { "spikes however, its", "spikes, however, its" } },
+        ["bionic bird"] = { { "sky attacking", "sky, attacking" }, { "Their primary goal programmed", "The primary goal programmed" }, { "Bionic bird\'s wing are", "Bionic birds\' wings are" }, { "razor blade metal enabling", "razor-blade metal, enabling" } },
+        crab = { { "They strive in", "They thrive in" } },
+        Kreetus = { { "monstrous inbred disaster", "monstrous crossbred disaster" }, { "kreeton shelled", "kreeton-shelled" }, { "hard shell it", "hard shell, it" } },
+        kraken = { { "6 limbed", "6-limbed" }, { "krakens\' body mouth", "kraken\'s mouth" }, { "phenomenom in its body this", "phenomenon in its body, this" }, { "The krakens eight eyes give it a extremely great eye sight", "The kraken\'s eight eyes give it extremely great eyesight" } },
+        bullopede = { { "kills it enemies with it\'s", "kills its enemies with its" }, { "on it\'s face.   The", "on its face.  The" }, { "serveral", "several" }, { "for those who mock it", "by those who mock it" } }
+    }),
+    FISH = table.freeze({
+        clipper = { { "harmless small little fish", "harmless little fish" } },
+        omate = { { "very hard packed with dirt allowing", "packed very hard with dirt, allowing" }, { "the fishes actual", "the fish\'s actual" } },
+        pootnick = { { "Slimey", "Slimy" } },
+        ["lava reef fish"] = { { "mid size", "mid-size" }, { "However this", "However, this" } },
+        ["stagnant scum"] = { { "if they land on you", "if it lands on them" }, { "is enough to kill a human under the age of 5 causing their heart to stop", "is enough to knock a grown hero over" } },
+        puffer = { { "these fish using", "these fish, using" } },
+        subordinate = { { "all other fish they", "all other fish, they" }, { "Hatchet cult sometimes", "Hatchet cult, sometimes" } },
+        ["ice fish"] = { { "a cold sharp", "a cold, sharp" } },
+        ["flame coy"] = { { "the flame coy are", "the flame coy is" }, { "flames encompassed around their body.  Their flames", "flames around its body.  Its flames" } },
+        swerm = { { "full size", "full-size" }, { "have eyes they", "have eyes, they" } },
+        ["coconut fish"] = { { "the coconut fish are not offspring", "coconut fish are not the offspring" }, { "Instead they", "Instead, they" }, { "To this day no", "To this day, no" } },
+        shroomer = { { "shell helping", "shell, helping" }, { "from prey", "from predators" } },
+        hairloom = { { "other fish you", "other fish, you" }, { "eyes unopened yet", "eyes not yet open" } },
+        ["plant fungus"] = { { "a fish of a plant", "a fish or a plant" } },
+        ["dark tadpole"] = { { "small size they", "small size, they" }, { "extemely", "extremely" } },
+        greenspot = { { "makes then easy", "makes them easy" } },
+        glowshine = { { "horrible vision they", "horrible vision, they" }, { "the water giving", "the water, giving" } },
+        krimper = { { "fiesty", "feisty" } },
+        spud = { { "numbers especially", "numbers, especially" } },
+        ["lion fish"] = { { "most fisherman", "most fishermen" } },
+        ["lava spud"] = { { "the lava spud are", "lava spuds are" } },
+        hertle = { { "the hairloom yet", "the hairloom, yet" } },
+        glopper = { { "2 month of", "2 months of" }, { "the amount of time as a fish", "as long as that of a fish" } },
+        ["peep fish"] = { { "somtimes", "sometimes" } },
+        ["iron minnow"] = { { "Half way through its life span its", "Halfway through its life span, its" }, { "rust making", "rust, making" } },
+        ["plant bacteria"] = { { "harmfull", "harmful" }, { "aimlessly absorbing", "aimlessly, absorbing" } },
+        sharktooth = { { "creatues", "creatures" }, { "enemies but because of their 100+ pound weight they", "enemies, but because of their 100+ pound weight, they" }, { "enemies leaving large painful", "enemies, leaving large, painful" } },
+        ["beholder guppy"] = { { "the wastelands it", "the wastelands, it" }, { "its horn on it\'s head", "the horn on its head" } },
+        ["snow fish"] = { { "The snowfish is a fish created primary", "The snow fish is a fish created primarily" }, { "Oddly if a snowfish", "Oddly, if a snow fish" }, { "organs or brain", "organs or a brain" } },
+        ["root fish"] = { { "bacteria the rooth", "bacteria, the root" } },
+        ["shroom serpent"] = { { "snake like", "snake-like" } }
+    })
+};
+
+local function corrected(p2, p3) -- Line: 79
+    -- upvalues: Names (copy)
+    if type(p3) ~= "string" then
+        return p3;
+    end;
+
+    for _, v in p2 or {} do
+        local string_find_ret, v4 = string.find(p3, v[1], 1, true);
+
+        if string_find_ret then
+            p3 = string.sub(p3, 1, string_find_ret - 1) .. v[2] .. string.sub(p3, v4 + 1);
+        end;
+    end;
+
+    return Names.within(p3);
+end;
+
+function u1.enemy(p5: string, p6: any) -- Line: 92
+    -- upvalues: corrected (copy), u1 (copy)
+    return corrected(u1.ENEMIES[p5], p6);
+end;
+
+u1.NEW_FISH = table.freeze({
+    ["star minnow"] = "Star minnows swim in the black pools of Umbra in groups of hundreds.  From above it looks as if the night sky fell into the water.  Children make a wish when they catch one, and then the fish makes one too.",
+    ["crescent fin"] = "The crescent fin is as round as a full moon and has a half moon for a tail.  It floats up when the moon rises and sinks when it sets.  Nobody in Umbra owns a clock because of this fish.",
+    ["dusk eel"] = "The dusk eel took its colors from the last sunset Umbra ever had.  It is long, fast and always hungry.  Fishermen say that the lights on its side are the eyes of everything it ate, but fishermen say a lot of things.",
+    ["eclipse angler"] = "The rarest fish in Umbra, and the only one that brings its own sun.  Smaller fish swim to the little light on its rod to get warm, and they are never cold again.  It is said that Eclipsus keeps one as a pet and does not like to talk about it."
+});
+
+function u1.fish(p7: string, p8: any) -- Line: 104
+    -- upvalues: corrected (copy), u1 (copy)
+    return corrected(u1.FISH[p7], p8 or u1.NEW_FISH[p7]);
+end;
+
+return u1;

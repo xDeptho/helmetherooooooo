@@ -1,0 +1,1346 @@
+-- Decompiled with Potassium's decompiler.
+
+local ReplicatedStorage = game:GetService("ReplicatedStorage");
+local VaultArt = require(ReplicatedStorage:WaitForChild("HHShared"):WaitForChild("Gen"):WaitForChild("VaultArt"));
+local Balance = require(ReplicatedStorage:WaitForChild("HHShared"):WaitForChild("Balance"));
+local Formulas = require(ReplicatedStorage:WaitForChild("HHShared"):WaitForChild("Formulas"));
+local HeroLook = require(ReplicatedStorage:WaitForChild("HHShared"):WaitForChild("HeroLook"));
+local ListScroll = require(ReplicatedStorage:WaitForChild("HHShared"):WaitForChild("ListScroll"));
+local Vending = require(ReplicatedStorage:WaitForChild("HHShared"):WaitForChild("Vending"));
+local u1 = {};
+local BOTTOM = ListScroll.BOTTOM;
+u1.THUMB_MIN = ListScroll.TOP;
+u1.THUMB_MAX = BOTTOM;
+u1.THUMB_WAY = { -110, 208 };
+
+function u1.clampThumb(p2: number) -- Line: 30
+    -- upvalues: u1 (copy)
+    return math.clamp(p2, u1.THUMB_MIN, u1.THUMB_MAX);
+end;
+
+u1.COLUMNS = 4;
+u1.STEP_X = 184;
+u1.STEP_Y = 196;
+u1.PAD = 14;
+u1.SEEN = 2 * u1.STEP_Y;
+local u3 = {
+    { "buy20000_btn", "20000gamemoney", "$20,000 game money" },
+    { "buy100000_btn", "100000gamemoney", "$100,000 game money" },
+    { "buy500000_btn", "500000gamemoney", "$500,000 game money" },
+    { "buy2500000_btn", "2500000gamemoney", "$2,500,000 game money" },
+    { "buy10000000_btn", "10000000gamemoney", "$10,000,000 game money" },
+    { "buyXp30_btn", "xpboost", "Double XP, 30 Minutes" },
+    { "buyXp120_btn", "xpboost2h", "Double XP, 2 Hours" },
+    { "buyXp600_btn", "xpboost10h", "Double XP, 10 Hours" },
+    { "buyDoubleDrop_btn", "doubledrop", "Double Drop Rate" },
+    { "buyTeleport_btn", "teleport", "Area Teleport" },
+    { "buyDoubleJump_btn", "doublejump", "Double Jump" },
+    { "buyHalo_btn", "halo", "Protection Halo" },
+    { "buyPermSell_btn", "permSale", "Sell items for 60%" },
+    { "auras_btn", "auras", "Auras" },
+    { "energy_btn", "energy", "Energy Colors" },
+    { "emotes_btn", "emotes", "Emotes" },
+    { "accessories_btn", "wings" },
+    { "changeHair_btn", "hair" },
+    { "buyZombie_btn", "zombie", "Zombie Skin" },
+    { "buyWardrobe_btn", "wardrobe", "Wardrobe" },
+    { "buyChickenSuit_btn", "chickensuit", "Chicken Suit" },
+    { "buyItems_btn", "moreitems", "+10 Item Capacity" },
+    { "buyStack_btn", "morestack", "Stacks of 10" },
+    { "buyItemStorage_btn", "bankitems", "Item Storage", "itemStorageInfo_btn" },
+    { "buyVendor_btn", "itemvendor", "Vending Machine", "iVendorInfo_btn" },
+    { "buyMorePets_btn", "morepets", "+4 Pet Capacity" },
+    { "buyActivePets_btn", "activepets", "Active Pets +1" },
+    { "buyEvolutionCrystal_btn", "evolutioncrystal", "Evolution Crystal" },
+    { "buyXPSplit_btn", "petxp", "0% to 100% XP Split" },
+    { "buyOrbFocus_btn", "orbfocus", "Orb Specialization", "orbFocusInfo_btn" },
+    { "buyManualControl_btn", "manualcontrol", "Manual Pet Control" },
+    { "buyAbilityPointReset_btn", "abilitypointreset", "Stat and Skill Reset" },
+    { "buyMaxEnergy_btn", "maxenergy", "Max Energy" },
+    { "buyGreenBall_btn", "greenspawnball", "Green Spawn Ball", "greenBallInfo_btn" },
+    { "buyBlueBall_btn", "bluespawnball", "Blue Spawn Ball", "blueBallInfo_btn" },
+    { "buyYellowBall_btn", "yellowspawnball", "Yellow Spawn Ball", "yellowBallInfo_btn" },
+    { "buyOrangeBall_btn", "orangespawnball", "Orange Spawn Ball", "orangeBallInfo_btn" },
+    { "buyFishRadar_btn", "fishradar", "Shiny Fish Radar", "fishRadarInfo_btn" },
+    { "buyFishNet_btn", "fishnet", "Fishing Net" },
+    { "buyBaitExtend_btn", "baitextend", "Bait Extension" },
+    { "buyChainsaw_btn", "chainsaw", "Chainsaw" },
+    { "buyXpAll_btn", "xpparty", "Double XP for All" },
+    { "buyXpGuild_btn", "xpguild", "Guild 2X XP, 30 Minutes" },
+    { "buyXpGuild720_btn", "xpguild12h", "Guild 2X XP, 12 Hours" },
+    { "buyXpPrivate_btn", "xpprivate", "Private Server 2X XP" },
+    { "buyGuildRoom_btn", "guildroom", "+10 Guild Members" },
+    { "buyGuildColor_btn", "guildcolor", "Guild Name Color" },
+    { "buyGuildFlag_btn", "guildflag", "Guild Flag" },
+    { "buyGuildMoney3x_btn", "guildmoney3x", "Triple Guild Money" },
+    { "buyBullhorn_btn", "bullhorn", "Bullhorn" },
+    { "buyEnemyControl_btn", "enemycontrol", "Manual Enemy Control" },
+    { "roboAttack_btn", "roboattack", "Robo Raid" },
+    { "buyRoboAlert_btn", "roboalert", "Robo Alert" },
+    { "buyRemoveCompanion_btn", "removecompanion", "Remove Companion" }
+};
+u1.LOOKS = {
+    auras_btn = "aura",
+    energy_btn = "energy",
+    emotes_btn = "emote"
+};
+
+function u1.from(p4: string) -- Line: 100
+    -- upvalues: Balance (copy), u1 (copy)
+    local v5 = nil;
+
+    for _, v in Balance.LOOKS do
+        if v.kind == u1.LOOKS[p4] and v.tickets then
+            v5 = math.min(v5 or v.tickets, v.tickets);
+        end;
+    end;
+
+    if v5 then
+        v5 = v5 .. "+";
+    end;
+
+    return v5;
+end;
+
+u1.CELLS = {};
+
+for _, v in u3 do
+    if not Balance.AWAY[v[2]] then
+        table.insert(u1.CELLS, v);
+    end;
+end;
+
+function u1.cellAt(p6: number) -- Line: 116
+    -- upvalues: u1 (copy)
+    local COLUMNS = u1.COLUMNS;
+    local math_floor_ret = math.floor((p6 - 1) / COLUMNS);
+    local math_clamp_ret = math.clamp(#u1.CELLS - math_floor_ret * COLUMNS, 1, COLUMNS);
+
+    return ((p6 - 1) % COLUMNS - (math_clamp_ret - 1) / 2) * u1.STEP_X, math_floor_ret * u1.STEP_Y;
+end;
+
+function u1.listY(p7: number, p8: number) -- Line: 123
+    -- upvalues: u1 (copy)
+    local v9 = math.ceil(#u1.CELLS / u1.COLUMNS) * u1.STEP_Y;
+
+    return -((u1.clampThumb(p7) - u1.THUMB_MIN) / (u1.THUMB_MAX - u1.THUMB_MIN)) * math.max(0, v9 - p8);
+end;
+
+function u1.wheel(p10: number, p11: number, p12: number) -- Line: 131
+    -- upvalues: ListScroll (copy), u1 (copy)
+    return ListScroll.wheel(p10, p11, u1.STEP_Y, 0, u1.listY(u1.THUMB_MAX, p12));
+end;
+
+function u1.touch(p13: number, p14: number, p15: number) -- Line: 135
+    -- upvalues: u1 (copy), ListScroll (copy)
+    local v16 = u1.listY(u1.THUMB_MAX, p15);
+
+    return ListScroll.knob(ListScroll.touch(u1.listY(p13, p15), p14, 0, v16), 0, v16);
+end;
+
+function u1.settle(p17: number, p18: number) -- Line: 139
+    -- upvalues: ListScroll (copy), u1 (copy)
+    return ListScroll.settle(p17, u1.STEP_Y, 0, u1.listY(u1.THUMB_MAX, p18));
+end;
+
+function u1.thumbFor(p19: string) -- Line: 144
+    -- upvalues: u1 (copy), ListScroll (copy)
+    local v20 = u1.listY(u1.THUMB_MAX, u1.SEEN);
+
+    for i, v in u1.CELLS do
+        if v[1] == p19 then
+            local _, v21 = u1.cellAt(i);
+
+            return u1.clampThumb(ListScroll.knob(math.max(-v21, v20), 0, v20));
+        end;
+    end;
+
+    return u1.THUMB_MIN;
+end;
+
+u1.LABELS = setmetatable({
+    ["robo alert bought"] = 1001,
+    ["money 2500 bought"] = 1002,
+    ["xp boost bought"] = 1003,
+    ["xp boost 2h bought"] = 1004,
+    ["stack bought"] = 1005,
+    ["xp boost 10h bought"] = 1006,
+    ["money 10000 bought"] = 1007,
+    ["wardrobe bought"] = 1008
+}, {
+    __index = VaultArt.labels
+});
+
+local function owned(p22: any, p23: string) -- Line: 161
+    for _, v in p22 and p22.vault or {} do
+        if v.key == p23 then
+            return v.owned or 0;
+        end;
+    end;
+
+    return 0;
+end;
+
+u1.owned = owned;
+
+function u1.entry(p24: any, p25: string) -- Line: 171
+    for _, v in p24 and p24.vault or {} do
+        if v.key == p25 then
+            return v;
+        end;
+    end;
+
+    return nil;
+end;
+
+function u1.price(p26: any, p27: string) -- Line: 182
+    -- upvalues: u1 (copy), Balance (copy)
+    local v28 = u1.entry(p26, p27);
+
+    return v28 and tonumber(v28.priceTickets) or (Balance.TICKETS[p27] or 0);
+end;
+
+function u1.regionOff(p29: any, p30: string?) -- Line: 189
+    -- upvalues: u1 (copy)
+    if p30 then
+        p30 = u1.entry(p29, p30);
+    end;
+
+    local v31;
+
+    if p30 == nil or p30 == false then
+        v31 = false;
+    else
+        v31 = p30.region == true;
+    end;
+
+    return v31;
+end;
+
+u1.REGION = "NOT IN YOUR REGION";
+u1.REGION_TIP = "Roblox doesn\'t allow games to sell extra luck or random things in your region, so this one can\'t be sold to you.";
+
+function u1.half(p32: any, p33: string?) -- Line: 196
+    -- upvalues: u1 (copy)
+    if p33 then
+        p33 = u1.entry(p32, p33);
+    end;
+
+    local v34;
+
+    if p33 == nil or p33 == false then
+        v34 = false;
+    else
+        v34 = p33.half == true;
+    end;
+
+    return v34;
+end;
+
+u1.HALF = "HALF PRICE";
+u1.HALF_TIP = "Half price, because another hero of yours has it.";
+
+function u1.accessory(p35: string) -- Line: 202
+    -- upvalues: VaultArt (copy), Balance (copy)
+    local table_clone_ret = table.clone(VaultArt.accStats[p35]);
+
+    for i, v in Balance.ACCESSORIES[p35] or {} do
+        table_clone_ret[i] = v;
+    end;
+
+    return table_clone_ret;
+end;
+
+u1.HAIR = { 1, 2, 3, 4, 5, 6, 7, 8, 9, 10, 11, 12, 13, 14, 15, 16, 17, 18, 27, 28, 19, 20, 21, 22, 23, 24, 25, 26, 29, 30, 31, 32 };
+u1.HAIR_ROW = 8;
+
+function u1.hairFrame(p36: number) -- Line: 214
+    -- upvalues: VaultArt (copy), HeroLook (copy)
+    local v37 = VaultArt.hairFrames[p36];
+
+    if not v37 then
+        if table.find(HeroLook.OWN, p36) then
+            return p36;
+        end;
+
+        v37 = nil;
+    end;
+
+    return v37;
+end;
+
+u1.GEAR = { "redCape", "jetpack", "monkeyTail", "dinoTail", "wings", "pinkBalloon", "balloonPack", "evilWings", "butterfly", "helipack" };
+
+function u1.hairPrice(p38: number, p39: any) -- Line: 220
+    -- upvalues: u1 (copy), HeroLook (copy)
+    return u1.price(p39, HeroLook.special(u1.hairFrame(p38)) and "redhair" or "basichair");
+end;
+
+function u1.commas(p40: number) -- Line: 225
+    local string_reverse_ret = string.reverse(string.format("%d", p40));
+
+    return string.gsub(string.reverse((string.gsub(string_reverse_ret, "(%d%d%d)", "%1,"))), "^,", "");
+end;
+
+function u1.cellPrice(p41: string, p42: any) -- Line: 229
+    -- upvalues: u1 (copy)
+    local v43 = u1.buyKey(p41, p42);
+
+    if v43 then
+        v43 = u1.price(p42, v43);
+    end;
+
+    return v43;
+end;
+
+u1.ASK_FROM = 500;
+u1.ASK = {
+    buyGuildRoom_btn = true
+};
+
+function u1.question(p44: string, p45: any) -- Line: 238
+    -- upvalues: u1 (copy), u3 (copy)
+    local v46 = u1.cellPrice(p44, p45);
+
+    if not (v46 and (v46 >= u1.ASK_FROM or u1.ASK[p44])) or (p45 and tonumber(p45.tickets) or 0) < v46 then
+        return nil;
+    end;
+
+    for _, v in u3 do
+        if v[1] == p44 then
+            return ("Buy %s for %d tickets?"):format(v[3], v46);
+        end;
+    end;
+
+    return nil;
+end;
+
+local MAX_BAG_UPGRADES = Formulas.MAX_BAG_UPGRADES;
+
+local function upgrades(p47: any, p48: string) -- Line: 253
+    -- upvalues: MAX_BAG_UPGRADES (copy), owned (copy)
+    local v49 = owned(p47, p48);
+
+    return math.min(MAX_BAG_UPGRADES, v49);
+end;
+
+u1.PERKS = {
+    buyHalo_btn = {
+        key = "halo",
+        bought = "haloBought_txt"
+    },
+    buyPermSell_btn = {
+        key = "permSale",
+        bought = "permSellBought_txt"
+    },
+    buyTeleport_btn = {
+        key = "teleport",
+        bought = "teleportBought_txt"
+    },
+    buyZombie_btn = {
+        key = "zombie",
+        bought = "zombieBought_txt"
+    },
+    buyDoubleJump_btn = {
+        key = "doublejump",
+        bought = "doubleJumpBought_txt"
+    },
+    buyXPSplit_btn = {
+        key = "petxp",
+        bought = "xpSplitBought_txt"
+    },
+    buyMorePets_btn = {
+        key = "morepets",
+        bought = "morePetsBought_txt"
+    },
+    buyStack_btn = {
+        key = "morestack",
+        bought = "stackBought_txt"
+    },
+    buyWardrobe_btn = {
+        key = "wardrobe",
+        bought = "wardrobeBought_txt"
+    },
+    buyDoubleDrop_btn = {
+        key = "doubledrop",
+        bought = "doubleDropBought_txt"
+    },
+    buyManualControl_btn = {
+        key = "manualcontrol",
+        bought = "manualControlBought_txt"
+    },
+    buyOrbFocus_btn = {
+        key = "orbfocus",
+        bought = "orbFocusBought_txt"
+    },
+    buyBaitExtend_btn = {
+        key = "baitextend",
+        bought = "baitExtendBought_txt"
+    },
+    buyItemStorage_btn = {
+        key = "bankitems",
+        bought = "itemStorageBought_txt"
+    },
+    buyChickenSuit_btn = {
+        key = "chickensuit",
+        bought = "chickenSuitBought_txt"
+    },
+    buyFishRadar_btn = {
+        key = "fishradar",
+        bought = "fishRadarBought_txt"
+    },
+    buyRoboAlert_btn = {
+        key = "roboalert",
+        bought = "roboAlertBought_txt"
+    },
+    buyEnemyControl_btn = {
+        key = "enemycontrol",
+        bought = "enemyControlBought_txt"
+    }
+};
+
+function u1.pets(p50) -- Line: 280
+    -- upvalues: owned (copy)
+    local v51 = 1;
+
+    for i = 2, 8 do
+        local v52;
+
+        if owned(p50, "pet" .. i) > 0 then
+            v51 = v51 + 1;
+            v52 = i;
+        else
+            v52 = i;
+        end;
+    end;
+
+    if owned(p50, "morepets") > 0 then
+        return v51, 8;
+    end;
+
+    return v51, 4;
+end;
+
+function u1.state(p53) -- Line: 292
+    -- upvalues: MAX_BAG_UPGRADES (copy), owned (copy), u1 (copy), Balance (copy)
+    local v54 = {};
+    local v55 = {};
+    local v56 = owned(p53, "moreitems");
+    local math_min_ret = math.min(MAX_BAG_UPGRADES, v56);
+    v54.buyItems_btn = math_min_ret < MAX_BAG_UPGRADES;
+    v55.itemsBought_txt = MAX_BAG_UPGRADES <= math_min_ret;
+    local v57 = {};
+
+    for i, v in u1.PERKS do
+        local v58 = owned(p53, v.key) > 0;
+        v54[i] = not v58;
+        v55[v.bought] = v58;
+        local v59 = u1.entry(p53, v.key);
+
+        if v58 and (v59 and v59.worn ~= nil) then
+            v55[v.bought] = false;
+            v57[i] = {
+                key = v.key,
+                on = not v59.worn,
+                word = v59.worn and "UNEQUIP" or "EQUIP",
+                color = v59.worn and "red" or "green"
+            };
+        end;
+    end;
+
+    local v60;
+
+    if p53 then
+        v60 = p53.hasGuildMoney3x == true;
+    else
+        v60 = p53;
+    end;
+
+    v54.buyGuildMoney3x_btn = not v60;
+    v55.guildMoney3xBought_txt = v60;
+    local v61;
+
+    if p53 == nil then
+        v61 = false;
+    else
+        v61 = (tonumber(p53.guildRooms) or 0) >= Balance.GUILD_ROOMS;
+    end;
+
+    v54.buyGuildRoom_btn = not v61;
+    v55.guildRoomBought_txt = v61;
+    local v62;
+
+    if p53 then
+        v62 = p53.guildFlag == true;
+    else
+        v62 = p53;
+    end;
+
+    local v63;
+
+    if p53 then
+        v63 = p53.guildColor == true;
+    else
+        v63 = p53;
+    end;
+
+    v54.buyGuildFlag_btn = not v62;
+    v54.buyGuildColor_btn = not v63;
+    local v64 = not v54.buyGuildColor_btn;
+    v55.guildFlagBought_txt = not v54.buyGuildFlag_btn;
+    v55.guildColorBought_txt = v64;
+
+    for _, v in { "buyFishNet_btn", "buyChainsaw_btn" } do
+        local v65 = u1.entry(p53, u1.BUY[v].key);
+        local v66;
+
+        if v65 == nil then
+            v66 = false;
+        else
+            v66 = v65.have == true;
+        end;
+
+        local v67 = u1.BOUGHT[v];
+        v54[v] = not v66;
+        v55[v67] = v66;
+    end;
+
+    local v68 = owned(p53, "pet8") > 0;
+    v54.buyActivePets_btn = not v68;
+    v55.activePetsBought_txt = v68;
+    local v69 = {};
+
+    for i in u1.BUY do
+        local v70 = u1.buyKey(i, p53);
+        local v71;
+
+        if v70 == nil then
+            v71 = false;
+        else
+            v71 = u1.isHeld(p53, v70);
+        end;
+
+        v69[i] = v71;
+    end;
+
+    return {
+        visible = v54,
+        bought = v55,
+        held = v69,
+        wear = v57,
+        tickets = p53 and (p53.tickets or 0) or 0,
+        maxItems = p53 and p53.bagMax or 20
+    };
+end;
+
+function u1.ticketsText(p72: number) -- Line: 341
+    -- upvalues: u1 (copy)
+    return "Your Tickets: " .. u1.commas(p72);
+end;
+
+u1.BUY = {
+    buy20000_btn = {
+        key = "20000gamemoney",
+        label = "money 20 bought"
+    },
+    buy100000_btn = {
+        key = "100000gamemoney",
+        label = "money 100 bought"
+    },
+    buy500000_btn = {
+        key = "500000gamemoney",
+        label = "money 500 bought"
+    },
+    buy2500000_btn = {
+        key = "2500000gamemoney",
+        label = "money 2500 bought"
+    },
+    buy10000000_btn = {
+        key = "10000000gamemoney",
+        label = "money 10000 bought"
+    },
+    buyXp30_btn = {
+        key = "xpboost",
+        label = "xp boost bought"
+    },
+    buyXp120_btn = {
+        key = "xpboost2h",
+        label = "xp boost 2h bought"
+    },
+    buyXp600_btn = {
+        key = "xpboost10h",
+        label = "xp boost 10h bought"
+    },
+    buyXpAll_btn = {
+        key = "xpparty",
+        whiteAlert = "Thank you! Everybody on this server has double XP now."
+    },
+    buyXpGuild_btn = {
+        key = "xpguild",
+        check = "guild",
+        whiteAlert = "Thank you! Your whole guild has double XP now, on every server."
+    },
+    buyXpGuild720_btn = {
+        key = "xpguild12h",
+        check = "guild",
+        whiteAlert = "Thank you! Your whole guild has double XP for 12 hours, on every server."
+    },
+    buyXpPrivate_btn = {
+        key = "xpprivate",
+        whiteAlert = "Thank you! Everybody on this private server has double XP now."
+    },
+    buyItems_btn = {
+        key = "moreitems",
+        label = "items bought"
+    },
+    buyStack_btn = {
+        key = "morestack",
+        label = "stack bought"
+    },
+    buyHalo_btn = {
+        key = "halo",
+        label = "halo bought"
+    },
+    buyAbilityPointReset_btn = {
+        key = "abilitypointreset",
+        label = "ability point reset bought"
+    },
+    buyPermSell_btn = {
+        key = "permSale",
+        label = "perm resale"
+    },
+    buyTeleport_btn = {
+        key = "teleport",
+        label = "teleport bought"
+    },
+    buyZombie_btn = {
+        key = "zombie",
+        label = "zombie bought"
+    },
+    buyWardrobe_btn = {
+        key = "wardrobe",
+        label = "wardrobe bought"
+    },
+    buyDoubleJump_btn = {
+        key = "doublejump",
+        label = "double jump bought"
+    },
+    buyXPSplit_btn = {
+        key = "petxp",
+        label = "pet xp bought"
+    },
+    buyMorePets_btn = {
+        key = "morepets",
+        label = "more pets bought"
+    },
+    buyRemoveCompanion_btn = {
+        key = "removecompanion",
+        label = "remove companion bought",
+        check = "companion"
+    },
+    buyEvolutionCrystal_btn = {
+        key = "evolutioncrystal",
+        label = "bought evolution crystal",
+        check = "bag"
+    },
+    buyDoubleDrop_btn = {
+        key = "doubledrop",
+        label = "double drop bought"
+    },
+    buyManualControl_btn = {
+        key = "manualcontrol",
+        label = "manual control bought"
+    },
+    buyEnemyControl_btn = {
+        key = "enemycontrol",
+        label = "enemy control bought"
+    },
+    buyMaxEnergy_btn = {
+        key = "maxenergy",
+        whiteAlert = "All of your energy levels are now at their max."
+    },
+    buyActivePets_btn = {
+        label = "active pets bought",
+        check = "activePets"
+    },
+    buyOrbFocus_btn = {
+        key = "orbfocus",
+        label = "orb focus bought"
+    },
+    buyBullhorn_btn = {
+        key = "bullhorn",
+        label = "bullhorn bought",
+        check = "bag"
+    },
+    buyVendor_btn = {
+        key = "itemvendor",
+        label = "item vendor bought",
+        check = "bag"
+    },
+    buyGreenBall_btn = {
+        key = "greenspawnball",
+        label = "green spawn ball bought",
+        check = "bag"
+    },
+    buyBlueBall_btn = {
+        key = "bluespawnball",
+        label = "blue spawn ball bought",
+        check = "bag"
+    },
+    buyYellowBall_btn = {
+        key = "yellowspawnball",
+        label = "yellow spawn ball bought",
+        check = "bag"
+    },
+    buyOrangeBall_btn = {
+        key = "orangespawnball",
+        label = "orange spawn ball bought",
+        check = "bag"
+    },
+    buyGuildMoney3x_btn = {
+        key = "guildmoney3x",
+        label = "bought guild triple money",
+        check = "guild"
+    },
+    buyGuildRoom_btn = {
+        key = "guildroom",
+        check = "guild",
+        whiteAlert = "Thank you! Your guild has room for 10 more members now."
+    },
+    buyGuildColor_btn = {
+        key = "guildcolor",
+        check = "guild",
+        opens = true
+    },
+    buyGuildFlag_btn = {
+        key = "guildflag",
+        check = "guild",
+        opens = true
+    },
+    buyFishNet_btn = {
+        key = "fishnet",
+        label = "bought fish net",
+        check = "bag"
+    },
+    buyChainsaw_btn = {
+        key = "chainsaw",
+        label = "chainsaw bought",
+        check = "bag"
+    },
+    buyChickenSuit_btn = {
+        key = "chickensuit",
+        label = "chicken suit bought",
+        check = "chicken"
+    },
+    buyFishRadar_btn = {
+        key = "fishradar",
+        label = "bought fish radar"
+    },
+    buyRoboAlert_btn = {
+        key = "roboalert",
+        label = "robo alert bought"
+    },
+    buyBaitExtend_btn = {
+        key = "baitextend",
+        label = "bought bait extension"
+    },
+    buyItemStorage_btn = {
+        key = "bankitems",
+        label = "item storage bought"
+    },
+    roboAttack_btn = {
+        key = "roboattack",
+        whiteAlert = "The sirens are howling. The birds are coming!"
+    }
+};
+u1.BOUGHT = {
+    buyItems_btn = "itemsBought_txt",
+    buyGuildMoney3x_btn = "guildMoney3xBought_txt",
+    buyGuildRoom_btn = "guildRoomBought_txt",
+    buyActivePets_btn = "activePetsBought_txt",
+    buyGuildFlag_btn = "guildFlagBought_txt",
+    buyGuildColor_btn = "guildColorBought_txt",
+    buyFishNet_btn = "fishNetBought_txt",
+    buyChainsaw_btn = "chainsawBought_txt"
+};
+u1.INFO = {
+    orbFocusInfo_btn = "orb focus info",
+    greenBallInfo_btn = "green spawn ball info",
+    blueBallInfo_btn = "blue spawn ball info",
+    yellowBallInfo_btn = "yellow spawn ball info",
+    orangeBallInfo_btn = "orange spawn ball info",
+    itemStorageInfo_btn = "item storage info",
+    fishRadarInfo_btn = "fish radar info",
+    iVendorInfo_btn = "item vendor info"
+};
+
+function u1.buyKey(p73: string, p74: any) -- Line: 420
+    -- upvalues: u1 (copy)
+    local v75 = u1.BUY[p73];
+
+    if not v75 then
+        return nil;
+    end;
+
+    if v75.check ~= "activePets" then
+        return v75.key;
+    end;
+
+    local v76 = u1.pets(p74) + 1;
+
+    return "pet" .. math.min(8, v76);
+end;
+
+function u1.isHeld(p77: any, p78: string) -- Line: 434
+    -- upvalues: u1 (copy)
+    local v79 = u1.entry(p77, p78);
+    local v80;
+
+    if v79 == nil then
+        v80 = false;
+    else
+        v80 = v79.enabled == false;
+    end;
+
+    return v80;
+end;
+
+function u1.precheck(p81: string, p82: any) -- Line: 440
+    -- upvalues: u1 (copy)
+    local v83 = u1.BUY[p81];
+
+    if not v83 then
+        return nil, nil;
+    end;
+
+    local v84 = u1.buyKey(p81, p82);
+
+    if v84 and u1.isHeld(p82, v84) then
+        return nil, u1.ERRORS.unavailable;
+    end;
+
+    if u1.regionOff(p82, v84) then
+        return nil, u1.ERRORS.restricted;
+    end;
+
+    if v83.check == "companion" and not (p82 and p82.companion) then
+        return nil, "You do not have a companion pet set";
+    end;
+
+    if v83.check == "guild" and (p82 and (p82.guild or "") or "") == "" then
+        return nil, "You need to be in a guild to buy this";
+    end;
+
+    if v83.check == "bag" then
+        local v85 = u1.entry(p82, v83.key);
+
+        if not v85 or v85.bagRoom == false then
+            return nil, "Your inventory is full, cannot buy";
+        end;
+    elseif v83.check == "chicken" then
+        if (p82 and (p82.bagCount or 0) or 0) >= (p82 and p82.bagMax or 20) - 3 then
+            return nil, "You do not have enough room in your inventory for this";
+        end;
+    elseif v83.check == "activePets" then
+        local v86, v87 = u1.pets(p82);
+
+        if v87 < v86 + 1 then
+            return nil, "You must purchase the \'+4 Pet Capacity\' item before you can purchase this again.";
+        end;
+
+        return "pet" .. v86 + 1, nil;
+    end;
+
+    return v83.key, nil;
+end;
+
+u1.ACCESSORIES = {
+    redCape = {
+        key = "redcape",
+        name = "red cape",
+        desc = "Enables you to glide through the air by holding the up key. Not while you ride a pet."
+    },
+    jetpack = {
+        key = "jetpack",
+        name = "jet pack",
+        desc = "Enables you to fly vertically by holding the up key. Not while you ride a pet."
+    },
+    monkeyTail = {
+        key = "monkeytail",
+        name = "monkey tail",
+        desc = "Enables you to make funny fart noises with the K key."
+    },
+    dinoTail = {
+        key = "dinotail",
+        name = "dino tail",
+        desc = "Boosts your power.",
+        power = true
+    },
+    wings = {
+        key = "wings",
+        name = "wings",
+        desc = "Enables you to flap your wings with the up key. Not while you ride a pet."
+    },
+    pinkBalloon = {
+        key = "pinkballoon",
+        name = "pink balloon",
+        desc = "Gives a slight flotation, reducing gravity by 10%."
+    },
+    balloonPack = {
+        key = "balloonpack",
+        name = "balloon pack",
+        desc = "Gives a slight flotation, reducing gravity by 20%."
+    },
+    evilWings = {
+        key = "evilwings",
+        name = "evil wings",
+        desc = "Enables you to flap your wings with the up key. Not while you ride a pet."
+    },
+    butterfly = {
+        key = "butterflywings",
+        name = "butterfly wings",
+        desc = "Gives you the ability to fly like a butterfly. Not while you ride a pet."
+    },
+    helipack = {
+        key = "helipack",
+        name = "heli pack",
+        desc = "Enables you to fly and ascend vertically. Not while you ride a pet."
+    }
+};
+
+function u1.accessoryCheck(p88: string, p89: any) -- Line: 489
+    -- upvalues: u1 (copy)
+    local v90 = u1.ACCESSORIES[p88];
+
+    if not v90 then
+        return nil, nil;
+    end;
+
+    local v91 = u1.entry(p89, v90.key);
+    local v92;
+
+    if v91 == nil then
+        v92 = false;
+    else
+        v92 = v91.bagRoom ~= false;
+    end;
+
+    local v93 = (p89 and p89.money or 0) >= u1.accessory(v90.name).cost;
+
+    if not v92 then
+        return nil, "You do not have enough room in your inventory";
+    end;
+
+    if v93 then
+        return v90.key, nil;
+    end;
+
+    return nil, "You do not have enough coins to buy this";
+end;
+
+function u1.accessoryTip(p94: string) -- Line: 506
+    -- upvalues: u1 (copy)
+    local v95 = u1.ACCESSORIES[p94];
+    local v96;
+
+    if v95 then
+        v96 = u1.accessory(v95.name);
+    else
+        v96 = v95;
+    end;
+
+    if not v96 then
+        return nil;
+    end;
+
+    local v97 = v95.desc .. "\nDefense: " .. tostring(v96.defense);
+
+    if v95.power then
+        v97 = v97 .. "\nPower: " .. tostring(v96.power);
+    end;
+
+    return v97 .. "\nRequired level: " .. tostring(v96.level);
+end;
+
+function u1.hair(p98: number, p99: number, p100: any) -- Line: 520
+    -- upvalues: u1 (copy), HeroLook (copy)
+    local v101 = u1.hairFrame(p98);
+
+    if not v101 then
+        return nil, nil, nil;
+    end;
+
+    local v102 = HeroLook.special(v101) and "redhair" or "basichair";
+
+    if u1.price(p100, v102) <= p99 then
+        return v102, v101, nil;
+    end;
+
+    return nil, v101, "you do not have enough tickets to make this purchase";
+end;
+
+u1.ERRORS = {
+    select_character = "Your character isn\'t in the game.",
+    unavailable = "That can\'t be bought yet.",
+    owned = "You already have that.",
+    earlier_slots = "Buy the earlier active pet slots first.",
+    pet_capacity = "You can\'t have more pets active than you can keep.",
+    no_companion = "You do not have a companion pet set.",
+    missing_item = "That item isn\'t in the game.",
+    bag_full = "Your inventory is full.",
+    not_enough_money = "You do not have enough money to make this purchase.",
+    not_enough_tickets = "You do not have enough tickets to make this purchase.",
+    restricted = "Roblox doesn\'t allow this in your region. No tickets were taken.",
+    asking = "Roblox has not answered yet. Please try again in a moment.",
+    dead = "You can\'t buy that while knocked out."
+};
+u1.NO_MESSAGE = "You do not have enough tickets to make this purchase";
+
+function u1.errorText(p103: string?, p104: any, p105: number?) -- Line: 553
+    -- upvalues: u1 (copy)
+    if p103 == "max_times" then
+        return "You can only buy that " .. tostring(p105 or 2) .. " times.";
+    end;
+
+    if (p103 == "guild" or p103 == "event") and type(p104) == "string" then
+        return p104;
+    end;
+
+    local v106;
+
+    if p103 then
+        v106 = u1.ERRORS[p103];
+    else
+        v106 = p103;
+    end;
+
+    if v106 then
+        return v106;
+    end;
+
+    if type(p103) == "string" and string.find(p103, " ", 1, true) then
+        return p103;
+    end;
+
+    return p103 ~= nil and p103 ~= "" and "That can\'t be bought right now." or u1.NO_MESSAGE;
+end;
+
+function u1.onError(p107: number, p108: string?) -- Line: 573
+    return (p108 == "not_enough_tickets" or p107 <= 0 and (p108 == nil or p108 == "")) and "getTickets" or "alert";
+end;
+
+function u1.title(p109: string) -- Line: 581
+    -- upvalues: Balance (copy), u1 (copy)
+    if p109 == "basichair" or p109 == "redhair" then
+        return "This hair";
+    end;
+
+    local string_match_ret = string.match(p109, "^pet(%d)$");
+
+    if string_match_ret then
+        return "Active pet " .. string_match_ret;
+    end;
+
+    if Balance.look[p109] then
+        return Balance.look[p109].words;
+    end;
+
+    for _, v in u1.ACCESSORIES do
+        if v.key == p109 then
+            return string.upper((string.sub(v.name, 1, 1))) .. string.sub(v.name, 2);
+        end;
+    end;
+
+    for _, v in u1.CELLS do
+        local v110 = u1.BUY[v[1]];
+
+        if v110 and (v110.key == p109 and v[3]) then
+            return v[3];
+        end;
+    end;
+
+    return "That";
+end;
+
+function u1.wants(p111: string, p112: number, p113: any) -- Line: 606
+    -- upvalues: u1 (copy)
+    local v114 = u1.price(p113, p111);
+    local v115 = u1.title(p111);
+
+    if v114 <= p112 then
+        return ("%s: %s tickets. You have enough now."):format(v115, u1.commas(v114));
+    end;
+
+    return ("%s: %s tickets. You need %s more."):format(v115, u1.commas(v114), u1.commas(v114 - p112));
+end;
+
+function u1.blinks(p116) -- Line: 616
+    if not p116 then
+        return false;
+    end;
+
+    for _, v in p116.packs or {} do
+        if v.available == true and v.extra ~= nil then
+            return true;
+        end;
+    end;
+
+    return (tonumber(p116.tickets) or 0) <= 0;
+end;
+
+u1.TIPS = {
+    buy20000_btn = "Adds $20,000 to your money.",
+    buy100000_btn = "Adds $100,000 to your money.",
+    buy500000_btn = "Adds $500,000 to your money.",
+    buy2500000_btn = "Adds $2,500,000 to your money.",
+    buy10000000_btn = "Adds $10,000,000 to your money.",
+    buyXp30_btn = "Twice the XP from monsters for you and your pets, for 30 minutes. The clock only runs while you fight: it waits when you stop or log out. More of it adds up.",
+    buyXp120_btn = "Twice the XP from monsters for you and your pets, for 2 hours. The clock only runs while you fight: it waits when you stop or log out. More of it adds up.",
+    buyXp600_btn = "Twice the XP from monsters for you and your pets, for 10 hours. The clock only runs while you fight: it waits when you stop or log out. More of it adds up.",
+    buyXpAll_btn = "Twice the XP from monsters for everybody on this server, for 15 minutes, and all of them see who gave it. Your own double XP waits meanwhile.",
+    buyXpGuild_btn = "Twice the XP from monsters for your whole guild, on every server, for 30 minutes. Its clock never stops. More of it adds up, a day at most. Your own double XP waits meanwhile.",
+    buyXpGuild720_btn = "Twice the XP from monsters for your whole guild, on every server, for 12 hours, even while you are away. Its clock never stops. More of it adds up, a day at most. Your own waits meanwhile.",
+    buyXpPrivate_btn = "Twice the XP from monsters for everybody on a private server, for 10 hours. Buy it there. The clock only runs while you are on it and somebody fights, and more of it adds up.",
+    buyItems_btn = "Room for 10 more items. You can buy it four times, for 60 in all.",
+    buyStack_btn = "10 of the same weapon, armor, shoe, accessory or pet helmet share one place in your bag, instead of 3.",
+    buyHalo_btn = "A halo over your head. When you are knocked out you lose only 5% of your money instead of 20%. You can hide it, and its protection stays.",
+    buyAbilityPointReset_btn = "Gives you all of your ability points and skill points back, the ones from your books too, to spend again.",
+    buyPermSell_btn = "Shops pay you 60% of what an item is worth instead of 35%, for good.",
+    auras_btn = "Leaves, bubbles, stars or fire around your hero, for everybody to see. Only for the looks.",
+    energy_btn = "Unleash your energy in blue, red, green, purple, pink or silver, for everybody to see. Only for the looks.",
+    emotes_btn = "Cheer, dance, do a backflip: small tricks for your hero, for everybody to see.",
+    buyTeleport_btn = "Opens the whole map: go to any place on it at once, found or not, and never pay a fare.",
+    buyZombie_btn = "A zombie\'s head and green skin for your hero. Your hair stays, and you can take the skin off again.",
+    buyWardrobe_btn = "Show any helmet, armor, legs or shoes from your bag over what you wear. Your stats stay the same. Press LOOK in your items. Hiding your helmet is free for everybody.",
+    buyDoubleJump_btn = "Jump a second time while you are in the air.",
+    buyXPSplit_btn = "Lets you give any of your pets 0%, 10%, 70% or 100% of your XP. At 0% it still fights and you keep all of your XP. At 100% your pets get all of it.",
+    buyMorePets_btn = "Room for 4 more pets.",
+    buyRemoveCompanion_btn = "Your companion becomes a normal pet again. You keep it.",
+    buyEvolutionCrystal_btn = "Evolves a pet at any level. It cannot be traded or dropped.",
+    buyDoubleDrop_btn = "Doubles your chance of every drop from a monster (1% becomes 2%), and fireflies fly around your hero. You can take the fireflies off.",
+    buyManualControl_btn = "Control your pet yourself: the arrow or WASD keys move it, the space bar attacks.",
+    buyOrbFocus_btn = "White rings for your pet orbs, and their whole bonus goes into your strongest stat.",
+    buyVendor_btn = "Your own shop in the Mushroom Trading District for 2 weeks: up to 8 kinds of items, and tickets, at the prices you choose. It sells even while you are away, and the money goes to your bank.",
+    buyBullhorn_btn = "Shout one message to every player on every server, in the color you choose. Two of them make a long shout, which stays for 30 seconds. One shout a minute goes out, so you may have to wait.",
+    buyGreenBall_btn = "Calls more of the monsters that live where you use it, 3 at a time, for 10 minutes. No bosses, and not in towns.",
+    buyBlueBall_btn = "Calls mushroom balls, bouncing mushrooms and yellow puff monsters to the place where you use it.",
+    buyYellowBall_btn = "Calls plant monsters, pumpkin creepers, penguins, great frogs and sasquatches to the place where you use it.",
+    buyOrangeBall_btn = "Calls brick monsters, block bots, night stalkers, bouncing mushrooms, leaflings, aipsters and drill bots to the place where you use it.",
+    buyFishNet_btn = "Swing it at a fish to catch it at once. Every swing has a 5% chance of breaking the net. It cannot be traded.",
+    buyChainsaw_btn = "10 times the chopping power against trees. Every swing has a 2% chance of breaking it. You need level 70 to equip it.",
+    buyChickenSuit_btn = "A chicken suit in 3 pieces. Wear them all and press down in the air to flap.",
+    buyBaitExtend_btn = "Fish come to your bait from 60% further away.",
+    buyItemStorage_btn = "13 more places, in the bank. Put items in and take them out at any ATM. All your heroes share it.",
+    buyFishRadar_btn = "Shows on the map where shiny fish have been seen, and tells you when new ones come.",
+    buyRoboAlert_btn = "Tells you when a Robo Raid begins, wherever you are. You then have 20 seconds to get to Robo City.",
+    buyEnemyControl_btn = "Right-click a monster to control it yourself with the arrow keys.",
+    roboAttack_btn = "Sirens howl in Robo City, then 40 Bionic Birds and the Titanium Vulture hunt for 4 minutes. Call them from the city. Two buttons high over it do the same, for those who are strong enough.",
+    buyMaxEnergy_btn = "Fills all of your energy at once, your charge too.",
+    buyGuildRoom_btn = "Room for 10 more members in your guild, for good: 50 instead of 40, and 60 when it is bought again. Any member can buy it.",
+    buyGuildColor_btn = "Your guild\'s name in the color you choose, under the name of every member. The leader or a co-leader buys it, and the guild keeps it for good.",
+    buyGuildFlag_btn = "Your guild\'s own flag on every member\'s back, for good. The leader or a co-leader buys it and picks the look. The top 10 guilds by kills get their number on it, and number 1\'s is gold."
+};
+u1.TOUCH_TIPS = {
+    buyManualControl_btn = "Control your pet yourself: the stick moves it, the sword button attacks.",
+    buyEnemyControl_btn = "Hold your finger on a monster to control it yourself with the stick."
+};
+
+local function tipOf(p117: string, p118: any, p119: boolean?) -- Line: 691
+    -- upvalues: u1 (copy)
+    if p117 == "buyGuildMoney3x_btn" then
+        local v120 = p118 and p118.guild or "";
+
+        return v120 == "" and "Everyone in your guild gets three times the money from every coin that monsters drop. You need to be in a guild to buy it." or "Everyone in \"" .. v120 .. "\" gets three times the money from every coin that monsters drop. Your guild also gets 50,000 contribution points and a money icon in the guild list.";
+    end;
+
+    if p117 ~= "buyActivePets_btn" then
+        return p119 and u1.TOUCH_TIPS[p117] or u1.TIPS[p117];
+    end;
+
+    local v121 = u1.pets(p118);
+
+    return ("One more pet can be active: %d instead of %d. If their XP splits differ, they share 50%% of your XP."):format(v121 + 1, v121);
+end;
+
+u1.HAS_TIPS = {
+    buyGuildFlag_btn = "Your guild has its flag. The leader and the co-leaders give it another look under GUILD.",
+    buyGuildColor_btn = "Your guild has a color of its own. The leader and the co-leaders choose another one under GUILD.",
+    buyFishNet_btn = "You have one. When it breaks, you can buy the next one here.",
+    buyChainsaw_btn = "You have one. When it breaks, you can buy the next one here."
+};
+
+function u1.tip(p122: string, p123: any, p124: boolean?) -- Line: 711
+    -- upvalues: u1 (copy), owned (copy), tipOf (copy)
+    if u1.HAS_TIPS[p122] and u1.state(p123).bought[u1.BOUGHT[p122]] then
+        return u1.HAS_TIPS[p122];
+    end;
+
+    local v125 = u1.PERKS[p122];
+
+    if (not v125 or owned(p123, v125.key) <= 0) and u1.regionOff(p123, u1.buyKey(p122, p123)) then
+        return u1.REGION_TIP;
+    end;
+
+    local v126 = tipOf(p122, p123, p124);
+
+    if v126 and u1.half(p123, u1.buyKey(p122, p123)) then
+        return v126 .. "\n" .. u1.HALF_TIP;
+    end;
+
+    return v126;
+end;
+
+u1.CONTROL_TEXT = {
+    petControl_txt = { "Move your pet with the arrow or WASD keys and attack with the space bar. The Z key changes between your hero and your active pet.", "Hold your finger on your active pet to change between your hero and your pet." },
+    enemyControl_txt = { "Right-click a monster and choose \"control me\". Then you move it with the arrow keys.", "Hold your finger on a monster and choose \"control me\"." }
+};
+
+function u1.wearTip(p127: string, p128: boolean) -- Line: 738
+    return p127 == "halo" and (p128 and "Show your halo again. It is yours, so it costs nothing." or "Hide the ring over your head. Its protection stays: you still lose only 5% of your money when you are knocked out.") or (p127 == "doubledrop" and (p128 and "Let the fireflies fly around you again. Your drops stay doubled either way." or "Send the fireflies away. Your drops stay doubled, and you can call them back for free.") or (p128 and "Put this look on again. It is yours, so it costs nothing." or "Take this look off. You keep it and can put it on again for free."));
+end;
+
+function u1.packName(p129) -- Line: 752
+    -- upvalues: Balance (copy), u1 (copy)
+    return p129.key == Balance.PASS.key and "Ticket Pass" or u1.commas(p129.tickets + (p129.sale or 0)) .. " Tickets";
+end;
+
+function u1.offers(p130) -- Line: 757
+    local table_clone_ret = table.clone(p130 and (p130.packs or {}) or {});
+
+    if p130 and p130.pass then
+        local math_min_ret = math.min(4, #table_clone_ret + 1);
+        table.insert(table_clone_ret, math_min_ret, p130.pass);
+    end;
+
+    if #table_clone_ret > 6 then
+        return table_clone_ret, 4;
+    end;
+
+    return table_clone_ret, 3;
+end;
+
+function u1.passLine(p131) -- Line: 766
+    -- upvalues: Balance (copy)
+    if (p131.left or 0) > 0 then
+        return ("%d %s still to come"):format(p131.left, p131.left == 1 and "day" or "days");
+    end;
+
+    return ("%d now, %d a day for %d days"):format(p131.tickets, Balance.PASS.daily, Balance.PASS.days);
+end;
+
+function u1.passHint(p132) -- Line: 769
+    -- upvalues: Balance (copy)
+    local PASS = Balance.PASS;
+
+    if not p132.available then
+        return "Not on sale yet.";
+    end;
+
+    if p132.full then
+        return ("You still have %d days to come. You can buy the next pass when %d or fewer are left."):format(p132.left, PASS.room);
+    end;
+
+    return ("%d tickets now, and %d more on each of %d days you play: %d in all. If you miss a day, it waits for you. Your pets train %d hours while you are away, not %d."):format(PASS.tickets, PASS.daily, PASS.days, PASS.tickets + PASS.daily * PASS.days, Balance.awayHours(true), Balance.awayHours(false)) .. ((p132.left or 0) > 0 and " It adds to the days you have." or "");
+end;
+
+u1.PASS_THANKS = ("Thank you! %d tickets now, and %d more on each of %d days you play."):format(Balance.PASS.tickets, Balance.PASS.daily, Balance.PASS.days);
+
+function u1.firstPack(p133) -- Line: 784
+    -- upvalues: u1 (copy)
+    if p133.sale and p133.extra == p133.sale then
+        return ("SALE! Normally %s"):format(u1.commas(p133.tickets));
+    end;
+
+    return ("First buy: you get %s"):format(u1.commas(p133.tickets + (p133.extra or 0)));
+end;
+
+u1.PLUS_TIP = "Roblox\'s own monthly membership. Members pay 10% less for every ticket pack (20% from the third month) and get a private server here for free. Roblox shows the price before you join.";
+u1.PLUS_MEMBER = "Roblox Plus: you pay less than shown";
+u1.FIRST_ONCE = "Your first pack has extra tickets in it, once per account, and your name gets a color of its own.";
+
+function u1.packLine(p134) -- Line: 795
+    -- upvalues: Vending (copy), u1 (copy)
+    local v135 = false;
+    local v136 = false;
+
+    for _, v in p134 and (p134.packs or {}) or {} do
+        v135 = v135 or v.sale ~= nil;
+        v136 = v136 or (v.extra or 0) > (v.sale or 0);
+    end;
+
+    if v135 then
+        return ("DOUBLE TICKETS in every pack! Buy as many as you like. %s left."):format(Vending.span(p134.sale or 0));
+    end;
+
+    if v136 then
+        return u1.FIRST_ONCE;
+    end;
+
+    return nil;
+end;
+
+function u1.saleNews(p137: number) -- Line: 806
+    -- upvalues: Vending (copy)
+    return ("DOUBLE TICKETS! Every pack in the PAYVAULT has twice the tickets for %s."):format(Vending.span(p137));
+end;
+
+u1.SALE = table.freeze({
+    head = "DOUBLE TICKETS",
+    line = "Every ticket pack has twice the tickets in it. Buy as many as you like!",
+    tip = "Every ticket pack has twice the tickets in it. Press to see them.",
+    show = table.freeze({ "T25", "T260", "T1200" })
+});
+
+function u1.saleTitle(p138) -- Line: 813
+    return (p138.month == 12 and p138.day >= 31 or p138.month == 1 and p138.day <= 3) and "HAPPY NEW YEAR!" or "TICKET SALE";
+end;
+
+function u1.saleOwed(p139: number) -- Line: 817
+    -- upvalues: u1 (copy)
+    return ("The sale is DOUBLE TICKETS now! Here are %s more for the packs you already bought."):format(u1.commas(p139));
+end;
+
+function u1.bestPack(p140) -- Line: 822
+    local v141 = 0;
+    local v142 = nil;
+
+    for _, v in p140 do
+        if v.robux > 0 and v141 < v.tickets / v.robux then
+            v141 = v.tickets / v.robux;
+            v142 = v;
+        end;
+    end;
+
+    return v142;
+end;
+
+function u1.packHint(p143) -- Line: 832
+    -- upvalues: Balance (copy), u1 (copy)
+    if p143.key == Balance.PASS.key then
+        return u1.passHint(p143);
+    end;
+
+    if not p143.available then
+        return "Not on sale yet.";
+    end;
+
+    if not p143.extra then
+        return u1.commas(p143.tickets) .. " tickets for all your heroes. You can buy it as often as you like.";
+    end;
+
+    local v144 = p143.sale and (p143.extra > p143.sale and "for the sale and your first pack" or "for the sale") or "because it is your first pack";
+
+    return ("%s tickets for all your heroes, and %s more %s: %s in all."):format(u1.commas(p143.tickets), u1.commas(p143.extra), v144, u1.commas(p143.tickets + p143.extra));
+end;
+
+function u1.packBonus(p145, p146) -- Line: 845
+    if not (p146 and (p146.robux > 0 and p145.robux > 0)) then
+        return 0;
+    end;
+
+    local math_floor_ret = math.floor((p145.tickets / p145.robux / (p146.tickets / p146.robux) - 1) * 100);
+
+    return math.max(0, math_floor_ret);
+end;
+
+return u1;

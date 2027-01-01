@@ -1,0 +1,702 @@
+-- Decompiled with Potassium's decompiler.
+
+local u1 = {
+    TILE = 165,
+    LAYER_INDEX = {
+        main = 0,
+        water = 1,
+        g2 = 2,
+        g3 = 3,
+        fg = 4,
+        art = 5
+    }
+};
+
+local function newMask(p2: number, p3: number) -- Line: 18
+    local v4 = p2 * p3;
+
+    return {
+        buf = buffer.create((math.ceil(v4 / 8))),
+        W = p2,
+        H = p3,
+        n = v4
+    };
+end;
+
+local function setRun(p5: table, p6: number, p7: number, p8: boolean) -- Line: 24
+    local math_max_ret = math.max(0, p6);
+    local math_min_ret = math.min(p5.n, p7);
+
+    if math_min_ret <= math_max_ret then
+        return;
+    end;
+
+    local buf = p5.buf;
+    local v9 = math_max_ret // 8;
+    local v10 = (math_min_ret - 1) // 8;
+    local bit32_lshift_ret = bit32.lshift(255, math_max_ret % 8);
+    local bit32_band_ret = bit32.band(bit32_lshift_ret, 255);
+    local bit32_rshift_ret = bit32.rshift(255, 7 - (math_min_ret - 1) % 8);
+
+    if v9 == v10 then
+        bit32_band_ret = bit32.band(bit32_band_ret, bit32_rshift_ret);
+    end;
+
+    local buffer_readu8_ret = buffer.readu8(buf, v9);
+    local v11;
+
+    if p8 then
+        v11 = bit32.bor(buffer_readu8_ret, bit32_band_ret);
+    else
+        local bit32_bnot_ret = bit32.bnot(bit32_band_ret);
+        v11 = bit32.band(buffer_readu8_ret, bit32_bnot_ret);
+    end;
+
+    buffer.writeu8(buf, v9, v11);
+
+    if v9 == v10 then
+        return;
+    end;
+
+    local buffer_readu8_ret2 = buffer.readu8(buf, v10);
+    local v12;
+
+    if p8 then
+        v12 = bit32.bor(buffer_readu8_ret2, bit32_rshift_ret);
+    else
+        local bit32_bnot_ret = bit32.bnot(bit32_rshift_ret);
+        v12 = bit32.band(buffer_readu8_ret2, bit32_bnot_ret);
+    end;
+
+    buffer.writeu8(buf, v10, v12);
+
+    if v10 - v9 > 1 then
+        buffer.fill(buf, v9 + 1, p8 and 255 or 0, v10 - v9 - 1);
+    end;
+end;
+
+local function setPixels(p13: table, p14: number, p15: number, p16: number, p17: number, p18: boolean) -- Line: 48
+    -- upvalues: setRun (copy)
+    for i = 0, p17 - 1 do
+        local v19 = (p15 + i) * p13.W + p14;
+        setRun(p13, v19, v19 + p16, p18);
+        local _ = i;
+    end;
+end;
+
+local u20 = {};
+
+local function stretchesOf(p21: table) -- Line: 61
+    -- upvalues: u20 (copy)
+    local v22 = u20[p21];
+
+    if not v22 then
+        v22 = table.create(p21.h);
+
+        for i = 0, p21.h - 1 do
+            local v23 = p21.bit(0, i);
+            local v24 = i;
+            local v25 = 0;
+            local v26 = {};
+
+            for i2 = 1, p21.w do
+                local v27;
+
+                if i2 == p21.w or p21.bit(i2, v24) ~= v23 then
+                    table.insert(v26, {
+                        from = v25,
+                        to = i2,
+                        v = v23
+                    });
+                    v25 = i2;
+                    v27 = v25;
+                    local v28 = v25;
+                    v25 = v27;
+                    v28 = v27;
+                    v23 = not v23;
+                else
+                    v27 = i2;
+                end;
+            end;
+
+            v22[v24 + 1] = v26;
+        end;
+
+        u20[p21] = v22;
+    end;
+
+    return v22;
+end;
+
+local function drawBlock(p29: table, p30: table, p31: number, p32: number) -- Line: 80
+    -- upvalues: stretchesOf (copy), setRun (copy)
+    for i, v in stretchesOf(p30) do
+        local v33 = (p32 + i - 1) * p29.W + p31;
+
+        for _, v2 in v do
+            setRun(p29, v33 + v2.from, v33 + v2.to, v2.v);
+        end;
+    end;
+end;
+
+local function sloped(p34: number, p35: number) -- Line: 88
+    return {
+        w = p34,
+        h = p35,
+
+        bit = function(p36, p37) -- Line: 89, Name: bit
+            return p36 < 2 * p37;
+        end
+    };
+end;
+
+local u59 = {
+    block2 = {
+        w = 165,
+        h = 165,
+
+        bit = function(p38, p39) -- Line: 95, Name: bit
+            local v40;
+
+            if p38 < 25 then
+                v40 = p39 < 25;
+            else
+                v40 = false;
+            end;
+
+            return not v40;
+        end
+    },
+    block9 = {
+        w = 165,
+        h = 165,
+
+        bit = function(p41, p42) -- Line: 98, Name: bit
+            local v43;
+
+            if p41 >= 140 then
+                v43 = p42 < 25;
+            else
+                v43 = false;
+            end;
+
+            return not v43;
+        end
+    },
+    block6 = {
+        w = 165,
+        h = 140,
+
+        bit = function(p44, p45) -- Line: 89, Name: bit
+            return p44 < 2 * p45;
+        end
+    },
+    block7 = {
+        w = 116,
+        h = 58,
+
+        bit = function(p46, p47) -- Line: 89, Name: bit
+            return p46 < 2 * p47;
+        end
+    },
+    block8 = {
+        w = 165,
+        h = 165,
+
+        bit = function(p48, p49) -- Line: 103, Name: bit
+            return p48 <= 114 and true or p48 - 115 < 2 * p49;
+        end
+    },
+    block10 = {
+        w = 116,
+        h = 58,
+
+        bit = function(p50, p51) -- Line: 106, Name: bit
+            return 115 - p50 < 2 * p51;
+        end
+    },
+    block11 = {
+        w = 166,
+        h = 140,
+
+        bit = function(p52, p53) -- Line: 109, Name: bit
+            if p52 == 0 then
+                return false;
+            end;
+
+            return 165 - p52 < 2 * p53;
+        end
+    },
+    block12 = {
+        w = 165,
+        h = 165,
+
+        bit = function(p54, p55) -- Line: 115, Name: bit
+            return p54 >= 50 and true or 49 - p54 < 2 * p55;
+        end
+    },
+    block17 = {
+        w = 89,
+        h = 91,
+
+        bit = function(p56: number, p57: number) -- Line: 118, Name: pipeMouth
+            local v58;
+
+            if p56 >= 15 and (p56 < 76 and p57 < 37) then
+                v58 = true;
+            elseif p57 >= 36 then
+                v58 = p57 < 91;
+            else
+                v58 = false;
+            end;
+
+            return v58;
+        end
+    }
+};
+u59.block18 = u59.block17;
+u1.BLOCKS = u59;
+local u60 = {
+    [36] = { 165, 140, 0, 25 },
+    [44] = { 165, 140, 0, 25 },
+    [19] = { 165, 140, 0, 25 },
+    [78] = { 165, 140, 0, 25 },
+    [73] = { 165, 140, 0, 25 },
+    [14] = { 140, 140, 25, 25 },
+    [18] = { 140, 140, 25, 25 },
+    [16] = { 140, 140, 0, 25 },
+    [20] = { 140, 140, 0, 25 },
+    [30] = { 115, 140, 25, 25 }
+};
+local u61 = {
+    [38] = true,
+    [40] = true,
+    [72] = true,
+    [75] = true,
+    [77] = true,
+    [0] = true,
+    [25] = true
+};
+local table_freeze_ret = table.freeze({
+    [16] = true,
+    [20] = true
+});
+local table_freeze_ret2 = table.freeze({
+    [14] = true,
+    [18] = true
+});
+u1.PIECE_ENDS = table_freeze_ret;
+u1.PIECE_BEGINS = table_freeze_ret2;
+local u62 = {
+    [16] = true,
+    [48] = true,
+    [64] = true
+};
+local u63 = {
+    [14] = true,
+    [50] = true,
+    [52] = true
+};
+
+local function closeCracks(p64: table, p65: string, p66: table) -- Line: 141
+    -- upvalues: u1 (copy), u62 (copy), u63 (copy), setPixels (copy)
+    for i, v in p66[p65] do
+        local v67 = p66.main[i];
+        local v68 = i;
+        local v69 = v;
+
+        for i2 = 1, #v - 1 do
+            local v70 = v69[i2];
+            local v71 = v69[i2 + 1];
+            local v72;
+
+            if (u1.PIECE_ENDS[v70] or u1.PIECE_BEGINS[v71]) and (u1.PIECE_ENDS[v70] or v70 == 255 and (v67 and u62[v67[i2]])) and (u1.PIECE_BEGINS[v71] or v71 == 255 and (v67 and u63[v67[i2 + 1]])) then
+                setPixels(p64, i2 * 165 - 25, (v68 - 1) * 165 + 25, 50, 140, true);
+                v72 = i2;
+            else
+                v72 = i2;
+            end;
+        end;
+    end;
+end;
+
+u1.BOX = table.freeze({ 56, 61, 56, 45 });
+
+local function createTileCollision(p73: table, p74: number, p75: number, p76: number, p77: boolean, p78: number, p79: table?) -- Line: 160
+    -- upvalues: u60 (copy), u61 (copy), u59 (copy), u1 (copy), drawBlock (copy), setPixels (copy)
+    local v80 = nil;
+    local v81 = u60[p74];
+    local v82, v83, v84, v85;
+
+    if v81 then
+        v82 = v81[1];
+        v83 = v81[2];
+        v84 = v81[3];
+        v85 = v81[4];
+    else
+        v84 = 0;
+        v85 = 0;
+        v82 = 0;
+        v83 = 0;
+    end;
+
+    if p77 then
+        if u61[p74] then
+            v82 = 165;
+            v83 = 165;
+        elseif p74 == 48 or p74 == 64 then
+            v82 = 140;
+            v83 = 165;
+        elseif p74 == 50 or p74 == 52 then
+            v84 = 25;
+            v82 = 140;
+            v83 = 165;
+        elseif p74 == 62 then
+            v80 = u59.block9;
+        elseif p74 == 42 then
+            v80 = u59.block2;
+        elseif p74 == 54 or p74 == 10 then
+            v80 = u59.block6;
+            v85 = 25;
+        elseif p74 == 55 then
+            v80 = u59.block7;
+            v85 = 107;
+        elseif p74 == 67 then
+            v80 = u59.block8;
+        elseif p74 == 22 or p74 == 9 then
+            v80 = u59.block11;
+            v85 = 25;
+        elseif p74 == 21 then
+            v80 = u59.block10;
+            v84 = 49;
+            v85 = 107;
+        elseif p74 == 33 then
+            v80 = u59.block12;
+        elseif p74 == 31 then
+            v82 = u1.BOX[3];
+            v83 = u1.BOX[4];
+            v84 = u1.BOX[1];
+            v85 = u1.BOX[2];
+        elseif p78 == 13 and p74 == 95 then
+            v80 = u59.block17;
+            v84 = 40;
+            v85 = 80;
+
+            if p79 then
+                table.insert(p79, {
+                    kind = "top",
+                    ix = p75,
+                    iy = p76
+                });
+            end;
+        elseif p78 == 13 and p74 == 107 then
+            v82 = 60;
+            v83 = 165;
+            v84 = 55;
+
+            if p79 then
+                table.insert(p79, {
+                    kind = "mid",
+                    ix = p75,
+                    iy = p76
+                });
+            end;
+        elseif p78 == 13 and p74 == 119 then
+            v80 = u59.block18;
+            v84 = 40;
+
+            if p79 then
+                table.insert(p79, {
+                    kind = "bottom",
+                    ix = p75,
+                    iy = p76
+                });
+            end;
+        end;
+    end;
+
+    local v86 = p75 * 165 + v84;
+    local v87 = p76 * 165 + v85;
+
+    if v80 then
+        drawBlock(p73, v80, v86, v87);
+
+        return;
+    end;
+
+    if v82 > 0 and v83 > 0 then
+        setPixels(p73, v86, v87, v82, v83, true);
+    end;
+end;
+
+u1.GONE = {
+    [9] = {
+        [44] = true,
+        [56] = true,
+        [84] = true,
+        [85] = true,
+        [96] = true,
+        [97] = true,
+        [121] = true,
+        [122] = true
+    }
+};
+
+local function without(p88, p89) -- Line: 235
+    local table_create_ret = table.create(#p88);
+
+    for i, v in p88 do
+        local table_clone_ret = table.clone(v);
+
+        for i2, v2 in table_clone_ret do
+            if p89[v2] then
+                table_clone_ret[i2] = 255;
+            end;
+        end;
+
+        table_create_ret[i] = table_clone_ret;
+    end;
+
+    return table_create_ret;
+end;
+
+local function boxesToMain(p90, p91) -- Line: 251
+    local v92 = p90;
+    local v93 = p91;
+
+    for i, v in p91 do
+        local v94 = v;
+        local v95 = i;
+
+        for i2, v2 in v do
+            if v2 == 31 and (p90[v95] and p90[v95][i2] == 255) then
+                if p91 == v93 then
+                    if v92 == p90 then
+                        v92 = table.clone(p90);
+                    end;
+
+                    p91 = table.clone(v93);
+                end;
+
+                local v96;
+
+                if v92[v95] == p90[v95] then
+                    v96 = table.clone(p90[v95]);
+                else
+                    v96 = v92[v95];
+                end;
+
+                v92[v95] = v96;
+                local v97;
+
+                if p91[v95] == v94 then
+                    v97 = table.clone(v94);
+                else
+                    v97 = p91[v95];
+                end;
+
+                p91[v95] = v97;
+                local v98 = p91[v95];
+                v92[v95][i2] = 31;
+                v98[i2] = 255;
+            end;
+        end;
+    end;
+
+    return v92, p91;
+end;
+
+function u1.build(p99: table, p100: number, p101: number, p102: number, p103: table?) -- Line: 269
+    -- upvalues: u1 (copy), without (copy), boxesToMain (copy), u61 (copy), setPixels (copy), createTileCollision (copy), closeCracks (copy)
+    local v104 = p100 * 165;
+    local v105 = p101 * 165;
+    local u106 = {};
+
+    for i, v in { "main", "water", "g2", "g3", "fg", "art" } do
+        u106[v] = p99["layers_" .. i - 1] or {};
+    end;
+
+    if u1.GONE[p102] then
+        u106.art = without(u106.art, u1.GONE[p102]);
+    end;
+
+    for _, v in { "water", "g2", "g3" } do
+        local v107, v108 = boxesToMain(u106.main, u106[v]);
+        u106.main = v107;
+        u106[v] = v108;
+    end;
+
+    local u109 = {};
+    local v110 = {};
+    local v111 = p103 and p103.mobile and p103.area == 1;
+    local v112 = {
+        [113] = true,
+        [114] = true,
+        [115] = true,
+        [125] = true,
+        [126] = true,
+        [127] = true,
+        [137] = true,
+        [139] = true
+    };
+
+    for _, v in { "main", "water", "g2", "g3" } do
+        local v113 = u106[v];
+
+        if #v113 >= 2 then
+            local v114 = v104 * v105;
+            local v115 = {
+                buf = buffer.create((math.ceil(v114 / 8))),
+                W = v104,
+                H = v105,
+                n = v114
+            };
+            local v116 = v == "main" and true or v == "water";
+            local v117 = v;
+
+            for i, v2 in v113 do
+                local v118 = i;
+                local v119 = v2;
+                local v120 = 0;
+
+                for i2, v3 in v2 do
+                    if v116 and u61[v3] then
+                        v120 = v120 + 1;
+
+                        if not u61[v119[i2 + 1]] then
+                            setPixels(v115, (i2 - v120) * 165, (v118 - 1) * 165, v120 * 165, 165, true);
+                            v120 = 0;
+                        end;
+                    elseif v3 ~= 255 and not (v111 and v112[v3]) then
+                        local v121;
+
+                        if v117 == "main" then
+                            v121 = v110;
+                        else
+                            v121 = nil;
+                        end;
+
+                        createTileCollision(v115, v3, i2 - 1, v118 - 1, v116, p102, v121);
+                    end;
+                end;
+            end;
+
+            if v117 == "g2" or v117 == "g3" then
+                closeCracks(v115, v117, u106);
+            end;
+
+            u109[v117] = v115;
+        end;
+    end;
+
+    local v122 = {};
+    local v123 = {};
+
+    if p102 == 2 or p102 == 4 then
+        for _, v in { "art", "main", "water", "g2", "g3" } do
+            local v124 = u106[v];
+
+            if #v124 >= 2 then
+                for i, v2 in v124 do
+                    local v125 = i;
+
+                    for i2, v3 in v2 do
+                        if v3 == 30 then
+                            table.insert(v122, {
+                                ix = i2 - 1,
+                                iy = v125 - 1,
+                                x = (i2 - 1) * 165,
+                                y = (v125 - 1) * 165
+                            });
+                        end;
+                    end;
+                end;
+            end;
+        end;
+    end;
+
+    if #u106.main >= 2 then
+        for i, v in u106.main do
+            local v126 = i;
+
+            for i2, v2 in v do
+                if v2 == 31 then
+                    table.insert(v123, {
+                        ix = i2 - 1,
+                        iy = v126 - 1,
+                        x = (i2 - 1) * 165,
+                        y = (v126 - 1) * 165
+                    });
+                end;
+            end;
+        end;
+    end;
+
+    return {
+        rows = p101,
+        cols = p100,
+        W = v104,
+        H = v105,
+        theme = p102,
+        layers = u106,
+        masks = u109,
+        pipes = v110,
+        bouncePads = v122,
+        coinBoxes = v123,
+
+        probe = function(p127: string, p128: number, p129: number) -- Line: 350, Name: probe
+            -- upvalues: u109 (copy)
+            local v130 = u109[p127];
+
+            if not (v130 and (p128 >= 0 and (p129 >= 0 and (v130.W > p128 and v130.H > p129)))) then
+                return false;
+            end;
+
+            local v131 = p129 * v130.W + p128;
+            local buffer_readu8_ret = buffer.readu8(v130.buf, v131 // 8);
+
+            return bit32.extract(buffer_readu8_ret, v131 % 8) == 1;
+        end,
+
+        tile = function(p132: string, p133: number, p134: number) -- Line: 358, Name: tile
+            -- upvalues: u106 (copy)
+            local v135 = u106[p132][p134 + 1];
+
+            if v135 then
+                v135 = v135[p133 + 1];
+            end;
+
+            if v135 == nil or v135 == 255 then
+                return nil;
+            end;
+
+            return v135;
+        end
+    };
+end;
+
+function u1.setCoinBoxSolid(p136: table, p137: number, p138: number, p139: boolean) -- Line: 371
+    -- upvalues: u1 (copy), setPixels (copy)
+    local main = p136.masks.main;
+
+    if main then
+        local BOX = u1.BOX;
+        setPixels(main, p137 + BOX[1], p138 + BOX[2], BOX[3], BOX[4], p139);
+    end;
+end;
+
+function u1.surfaceBelow(p140: table, p141: number, p142: number) -- Line: 380
+    local math_floor_ret = math.floor(p142);
+
+    for i = math.max(0, math_floor_ret), p140.H - 1 do
+        if p140.probe("main", math.floor(p141), i) then
+            return i;
+        end;
+
+        local _ = i;
+    end;
+
+    return nil;
+end;
+
+return u1;

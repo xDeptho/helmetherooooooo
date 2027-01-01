@@ -1,0 +1,121 @@
+-- Decompiled with Potassium's decompiler.
+
+local u1 = {
+    LIST = table.freeze({
+        { "Increases the amount of magic projectiles", "Adds one magic projectile to every attack.\n\nNote: magic shots deal 70% of the damage of a direct hit with your magic weapon." },
+        { "Increase your magic stat by one", "Increases your magic stat by one." },
+        { "Each level increases the height of your light beam", "Each level makes your light beam 5 feet higher. It deals 200% of the damage of a normal attack." },
+        { "Increases the flying distance of your magic", "Your magic projectiles fly 1 foot further for every point." },
+        { "A special attack that summons lightning", "Summons lightning on the enemies around you, one cloud for each of them.\n\nNote: every bolt deals 150% of the damage of your first magic weapon, or of the second one if you hold a shield." },
+        { "An ability that allows you to heal", "Heals you. Each point increases the amount healed by 5." },
+        { "Heals present pet and guild members", "Heals the pets and guild members in your area, and you. Each point increases the amount healed by 5." },
+        { "Increases the amount of arrows you shoot", "Adds one arrow to a fully charged shot." },
+        { "Increases the distance that enemies are knocked back from ranged", "Your ranged attacks knock enemies back about 0.03 feet further.\n\nNote: this does not count against other players." },
+        { "Shoots 3 arrows one after another", "Shoots 3 arrows one after another. For every two points they fly 1 foot further." },
+        { "An attack that rains arrows down", "Rains arrows down on enemies. Every four points add one arrow." },
+        { "An attack that forces the arrow", "An arrow that goes through several enemies. For every 3 points it goes through one more." },
+        { "A downward air attack", "An attack from the air: you plummet to the ground, slam your bow into enemies for more damage than a normal attack, and four arrows fly out as you land. Each level increases the damage by 3%." },
+        { "A single attack that damages an enemy", "A single blow that is stronger than a normal attack. Each point increases its damage by 2%." },
+        { "Increase your power stat by one", "Increases your power stat by one." },
+        { "A special attack that pounds", "Pounds your weapon into the ground and hurts the enemies that stand on it within 80 feet. Each level lets it reach one enemy more." },
+        { "Creates a powerful swing", "A powerful swing from the air that drives you and your weapon down onto enemies. Each level increases the damage by 3%." },
+        { "Increases the effectiveness of shields", "Multiplies the defense of your shield by the \"shield bonus\". Each point increases the bonus by 2%." },
+        { "Increases the distance that enemies are knocked back from melee", "Your melee attacks knock enemies back 0.03 feet further for every point." },
+        { "An upward spinning attack", "A spinning attack upwards that can hit one or several enemies many times. Each point increases its damage by 1%. The percentage is the damage of one of its hits compared with a normal melee attack." },
+        { "Increases your overall jump height", "You jump about 0.12 feet higher for every level." },
+        { "Increases the amount of damage done from critical", "Increases the damage of critical hits by about 12%." },
+        { "Decreases the amount of time", "What a monster leaves belongs to who beat it for 30 seconds. Each level lets you take it 0.3 seconds sooner." },
+        { "Increases your strength, magic", "Increases your power, magic, range, artillery and defense by 1, and your HP and MP by 10." },
+        { "Increases the \"rage energy\"", "Increases the rage energy you get when you unleash your energy. The more you have, the stronger you become." },
+        { "Boosts power, range, and magic", "Boosts the power, range and magic of all guild members in your area by 25%, and yours too. Each level makes it last 1 second longer.\n\nNote: it adds to the boost of your own rage. Press T to start it." },
+        { "Restores MP every 30 seconds", "Restores MP every 5 seconds, on top of what comes back by itself. For every 2 points it restores 3 more." },
+        { "Avoidance is the chance", "The chance that you dodge an attack. Every two points increase it by 1%." },
+        { "Speed dash is activated", "Tap a direction twice to dash. Each point increases your speed by 0.1." },
+        { "Accelerates your drop speed", "Press down in the air to drop faster. If you press it while you are falling rather than rising, you drop faster still (the second value). Each level increases the effect by 10%." },
+        { "Enables your character to withstand damage", "While you block, an attack does less damage: by the amount shown below, and another 10% less with a shield. Each level increases it by 1%." },
+        { "Throws grenades that deal heavy damage", "Throws grenades that deal heavy damage to enemies. Each level adds one grenade. How much damage they deal depends on the level of your Jump Grenade." },
+        { "Allows you to point and shoot", "Shoot your gun straight up into the air, at enemies above you." },
+        { "Increases artillery by 1", "Increases your artillery stat by one." },
+        { "Increases the distance that your bullet", "Your bullets fly 1 foot further for every point." },
+        { "Shoots your gun and sprays", "Sprays a fury of bullets into the air." },
+        { "Increases the distance that enemies are knocked back from gun", "Your guns knock enemies back 0.03 feet further for every 2 points." },
+        { "While in the air, it drops one grenade", "Drops a grenade below you while you are in the air. Each point increases the damage of your grenades by 10%." },
+        { "use down + space or N (hold)", "use: down + space or N (hold)" },
+        { "use: Forward + space or B", "use: forward + space or B" },
+        { "use: Forward + attack", "use: forward + attack" },
+        { "use: space + down or M (air)", "use: space + down or N (air)" }
+    }),
+    HOLD = table.freeze({
+        grenadeKey_txt = true,
+        arrowRainKey_txt = true,
+        multiKey_txt = true,
+        powerKey_txt = true
+    }),
+    TOUCH = { { "Press T to start it.", "Its round button starts it." }, { "press C at a tree", "touch CHOP & FISH at a tree" }, { "Press C to fish when near water", "Hold CHOP & FISH near water" } }
+};
+
+function u1.forTouch(p2: string) -- Line: 63
+    -- upvalues: u1 (copy)
+    for _, v in u1.TOUCH do
+        local string_find_ret, v3 = string.find(p2, v[1], 1, true);
+
+        if string_find_ret and v3 then
+            return string.sub(p2, 1, string_find_ret - 1) .. v[2] .. string.sub(p2, v3 + 1);
+        end;
+    end;
+
+    return p2;
+end;
+
+u1.PAD = { { "Press T to start it.", "{guildRage} starts it." }, { "press C at a tree", "press {tool} at a tree" }, { "Press C to fish when near water", "Hold {tool} near water to fish" }, { "The Z key changes between", "{control} changes between" }, { "with the arrow or WASD keys and attack with the space bar", "with the left stick and attack with {attack}" }, { "the arrow or WASD keys move it, the space bar attacks", "the left stick moves it, {attack} attacks" }, { "Right-click a monster and choose", "{view} brings the pointer: press {second} on a monster and choose" }, { "Right-click a monster to control it yourself", "{view} brings the pointer: press {second} on a monster to control it yourself" }, { "with the arrow keys", "with the left stick" }, { "by holding the up key", "by holding {up}" }, { "with the up key", "with {up}" }, { "Up key flaps them", "{up} flaps them" }, { "with the K key", "with {trick}" }, { "press down in air", "left stick down in the air" } };
+u1.MOVES = {
+    M = "upAttack",
+    N = "downAttack",
+    B = "dash",
+    H = "heal",
+    G = "guildHeal",
+    T = "guildRage",
+    V = "block"
+};
+
+function u1.forPad(p4: string) -- Line: 91
+    -- upvalues: u1 (copy)
+    if string.sub(p4, 1, 3) == "use" then
+        local v5 = string.match(p4, " or (%u)%f[%W]") or string.match(p4, "^use: (%u) key");
+
+        if v5 then
+            v5 = u1.MOVES[v5];
+        end;
+
+        if v5 then
+            return "use: {" .. v5 .. "}" .. (string.match(p4, " %(%l+%)$") or "");
+        end;
+
+        if p4 == "use: hold space" then
+            return "use: hold {attack}";
+        end;
+    end;
+
+    for _, v in u1.PAD do
+        local string_find_ret, v6 = string.find(p4, v[1], 1, true);
+
+        if string_find_ret and v6 then
+            p4 = string.sub(p4, 1, string_find_ret - 1) .. v[2] .. string.sub(p4, v6 + 1);
+        end;
+    end;
+
+    return p4;
+end;
+
+function u1.of(p7: string) -- Line: 110
+    -- upvalues: u1 (copy)
+    for _, v in u1.LIST do
+        if string.sub(p7, 1, #v[1]) == v[1] then
+            return v[2];
+        end;
+    end;
+
+    return p7;
+end;
+
+return u1;

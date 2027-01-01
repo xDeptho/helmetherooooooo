@@ -1,0 +1,554 @@
+-- Decompiled with Potassium's decompiler.
+
+local Balance = require(script.Parent.Balance);
+local Physics2D = require(script.Parent.Physics2D);
+local u4 = {
+    INT_MAX = 2147483647,
+    TABS = { "basic", "warrior", "archer", "wizard", "cowboy" },
+
+    roundTo = function(p1: number, p2: number) -- Line: 19, Name: roundTo
+        local v3 = math.floor(p1 * p2 + 0.5) / p2;
+
+        if v3 == math.floor(v3) then
+            return string.format("%d", v3);
+        end;
+
+        return tostring(v3);
+    end
+};
+local roundTo = u4.roundTo;
+
+local function int(p5: number) -- Line: 28
+    if p5 >= 0 then
+        return math.floor(p5);
+    end;
+
+    return math.ceil(p5);
+end;
+
+local function round(p6: number) -- Line: 31
+    return math.floor(p6 + 0.5);
+end;
+
+u4.ROWS = {
+    basic = {
+        {
+            label = "jump height",
+            prefix = "jump",
+            unit = "jumpHeight_txt",
+            button = "jump_btn",
+
+            text = function(p7) -- Line: 46, Name: text
+                -- upvalues: roundTo (copy), Physics2D (copy)
+                return "Jump height: " .. roundTo(Physics2D.jumpPowerFor(p7) / 2, 100) .. " feet";
+            end
+        },
+        {
+            label = "critical hit",
+            prefix = "critical",
+            unit = "criticalDamage_txt",
+            button = "critical_btn",
+
+            text = function(p8) -- Line: 49, Name: text
+                return "Current critical damage: " .. math.floor(100 * (2 + p8 / 8) + 0.5) .. "%";
+            end
+        },
+        {
+            label = "loot steal",
+            prefix = "loot",
+            unit = "lootTime_txt",
+            button = "loot_btn",
+
+            text = function(p9) -- Line: 52, Name: text
+                -- upvalues: roundTo (copy), Balance (copy)
+                return "Time Delay: " .. roundTo(Balance.lootWait(p9), 10) .. " seconds";
+            end
+        },
+        {
+            label = "training",
+            prefix = "training",
+            button = "training_btn"
+        },
+        {
+            label = "self rage",
+            prefix = "rage",
+            unit = "rage_txt",
+            button = "rage_btn",
+
+            text = function(p10) -- Line: 56, Name: text
+                return "Energy: " .. p10 * 57;
+            end
+        },
+        {
+            label = "guild rage",
+            prefix = "guildRage",
+            unit = "guildRage_txt",
+            button = "guildRage_btn",
+
+            text = function(p11) -- Line: 59, Name: text
+                return "Duration: " .. p11 + 3 .. " seconds";
+            end
+        },
+        {
+            label = "mp restore",
+            prefix = "mpRestore",
+            unit = "mpRestore_txt",
+            button = "mpRestore_btn",
+
+            text = function(p12) -- Line: 62, Name: text
+                return "MP restored: +" .. (p12 <= 1 and 0 or p12 * 3) .. " / 5s";
+            end
+        },
+        {
+            label = "avoidability",
+            prefix = "avoidability",
+            unit = "avoidability_txt",
+            button = "avoidance_btn",
+
+            text = function(p13) -- Line: 65, Name: text
+                return "Avoidability: " .. p13 .. "%";
+            end
+        },
+        {
+            label = "speed dash",
+            prefix = "dash",
+            unit = "dash_txt",
+            button = "dash_btn",
+
+            text = function(p14) -- Line: 68, Name: text
+                -- upvalues: roundTo (copy)
+                return "Speed: " .. roundTo(1.5 + p14 / 10, 10) .. "x walking speed";
+            end
+        },
+        {
+            label = "accel down",
+            prefix = "accel",
+            unit = "accel_txt",
+            button = "accel_btn",
+
+            text = function(p15) -- Line: 71, Name: text
+                return "Down accel: " .. math.floor((1.4 + p15 / 10) * 100 + 0.5) .. "% & " .. math.floor((2 + p15 / 10) * 100 + 0.5) .. "%";
+            end
+        },
+        {
+            label = "block",
+            prefix = "block",
+            unit = "block_txt",
+            button = "block_btn",
+
+            text = function(p16) -- Line: 74, Name: text
+                local v17 = 50 + p16;
+                local v18;
+
+                if v17 >= 0 then
+                    v18 = math.floor(v17);
+                else
+                    v18 = math.ceil(v17);
+                end;
+
+                return "Damage reduction: " .. v18 .. "%";
+            end
+        }
+    },
+    warrior = {
+        {
+            label = "power attack",
+            prefix = "power",
+            unit = "power_txt",
+            button = "power_btn",
+
+            text = function(p19) -- Line: 79, Name: text
+                return "Damage: " .. 200 + p19 * 2 .. "%";
+            end
+        },
+        {
+            label = "expert warrior",
+            prefix = "expertWarrior",
+            button = "expertWarrior_btn"
+        },
+        {
+            label = "air slash",
+            prefix = "chainDist",
+            unit = "chainDistance_txt",
+            button = "chainDist_btn",
+
+            text = function(p20) -- Line: 83, Name: text
+                local v21 = (1.3 + p20 / 33) * 100;
+                local v22;
+
+                if v21 >= 0 then
+                    v22 = math.floor(v21);
+                else
+                    v22 = math.ceil(v21);
+                end;
+
+                return "Damage: " .. v22 .. "%";
+            end
+        },
+        {
+            label = "shield mastery",
+            prefix = "shield",
+            unit = "shield_txt",
+            button = "shield_btn",
+
+            text = function(p23) -- Line: 86, Name: text
+                return "Shield Bonus: " .. 100 + p23 * 2 .. "%";
+            end
+        },
+        {
+            label = "multi attack",
+            prefix = "multiAttack",
+            unit = "multiAttack_txt",
+            button = "multiAttack_btn",
+
+            text = function(p24) -- Line: 89, Name: text
+                return "Chained enemies: " .. p24;
+            end
+        },
+        {
+            label = "melee knockback",
+            prefix = "melee",
+            unit = "meleeKnockback_txt",
+            button = "melee_btn",
+
+            text = function(p25) -- Line: 92, Name: text
+                -- upvalues: roundTo (copy)
+                return "Knockback: " .. roundTo((23 + p25) / 30, 100) .. " feet";
+            end
+        },
+        {
+            label = "spin attack",
+            prefix = "spinning",
+            unit = "spinning_txt",
+            button = "spinAttack_btn",
+
+            text = function(p26) -- Line: 95, Name: text
+                return "Damage: " .. 15 + p26 .. "%";
+            end
+        }
+    },
+    archer = {
+        {
+            label = "arrow barrage",
+            prefix = "barrage",
+            unit = "barrage_txt",
+            button = "barrage_btn",
+
+            text = function(p27) -- Line: 100, Name: text
+                return "Arrows: " .. p27;
+            end
+        },
+        {
+            label = "arrow knockback",
+            prefix = "arrowKnockback",
+            unit = "arrowKnockback_txt",
+            button = "arrowKnockback_btn",
+
+            text = function(p28) -- Line: 103, Name: text
+                -- upvalues: roundTo (copy)
+                return "Knockback: " .. roundTo((8 + p28) / 30, 100) .. " feet";
+            end
+        },
+        {
+            label = "expert archer",
+            prefix = "expertArcher",
+            button = "expertArcher_btn"
+        },
+        {
+            label = "triple shot",
+            prefix = "tripleShot",
+            unit = "tripleShot_txt",
+            button = "tripleShot_btn",
+
+            text = function(p29) -- Line: 107, Name: text
+                return "Shooting distance: " .. 6 + p29 .. " feet";
+            end
+        },
+        {
+            label = "arrow rain",
+            prefix = "arrowRain",
+            unit = "arrowRain_txt",
+            button = "arrowRain_btn",
+
+            text = function(p30) -- Line: 110, Name: text
+                return "Number of arrows: " .. p30;
+            end
+        },
+        {
+            label = "piercing arrow",
+            prefix = "piercingArrow",
+            unit = "piercingArrow_txt",
+            button = "piercingArrow_btn",
+
+            text = function(p31) -- Line: 113, Name: text
+                return "Penetrating enemies: " .. p31;
+            end
+        },
+        {
+            label = "down crush",
+            prefix = "downCrush",
+            unit = "downCrush_txt",
+            button = "downCrush_btn",
+
+            text = function(p32) -- Line: 116, Name: text
+                local v33 = (1 + p32 / 33) * 100;
+                local v34;
+
+                if v33 >= 0 then
+                    v34 = math.floor(v33);
+                else
+                    v34 = math.ceil(v33);
+                end;
+
+                return "Damage: " .. v34 .. "%";
+            end
+        }
+    },
+    wizard = {
+        {
+            label = "magic shots",
+            prefix = "magicShots",
+            unit = "magicShots_txt",
+            button = "magicShots_btn",
+
+            text = function(p35) -- Line: 121, Name: text
+                return "Projectiles: " .. p35 + 1;
+            end
+        },
+        {
+            label = "expert wizard",
+            prefix = "expertWizard",
+            button = "expertWizard_btn"
+        },
+        {
+            label = "circular attack",
+            prefix = "lightBeam",
+            unit = "lightBeam_txt",
+            button = "lightBeam_btn",
+
+            text = function(p36) -- Line: 125, Name: text
+                return "Height: " .. p36 * 5;
+            end
+        },
+        {
+            label = "magic distance",
+            prefix = "magicDistance",
+            unit = "magicDistance_txt",
+            button = "magicDistance_btn",
+
+            text = function(p37) -- Line: 128, Name: text
+                return "Distance: " .. 7 + p37 .. " feet";
+            end
+        },
+        {
+            label = "thunder attack",
+            prefix = "thunder",
+            unit = "thunder_txt",
+            button = "thunder_btn",
+
+            text = function(p38) -- Line: 131, Name: text
+                return "Max storm clouds: " .. p38;
+            end
+        },
+        {
+            label = "self heal",
+            prefix = "selfHeal",
+            unit = "selfHeal_txt",
+            button = "selfHeal_btn",
+
+            text = function(p39) -- Line: 134, Name: text
+                return "Health healed: " .. 35 + p39 * 5;
+            end
+        },
+        {
+            label = "guild heal",
+            prefix = "guildHeal",
+            unit = "guildHeal_txt",
+            button = "guildHeal_btn",
+
+            text = function(p40) -- Line: 137, Name: text
+                return "Health healed: " .. 20 + p40 * 5;
+            end
+        }
+    },
+    cowboy = {
+        {
+            label = "grenade attack",
+            prefix = "grenade",
+            unit = "grenade_txt",
+            button = "grenade_btn",
+
+            text = function(p41) -- Line: 142, Name: text
+                return "Grenades: " .. p41 - 1;
+            end
+        },
+        {
+            label = "upward shoot",
+            prefix = "upward",
+            button = "upward_btn"
+        },
+        {
+            label = "expert cowboy",
+            prefix = "expertCowboy",
+            button = "expertCowboy_btn"
+        },
+        {
+            label = "bullet distance",
+            prefix = "bulletDistance",
+            unit = "bulletDistance_txt",
+            button = "bulletDistance_btn",
+
+            text = function(p42) -- Line: 147, Name: text
+                return "Distance: " .. 69 + p42 .. " feet";
+            end
+        },
+        {
+            label = "shotgun attack",
+            prefix = "shotgun",
+            unit = "shotgun_txt",
+            button = "shotgun_btn",
+
+            text = function(p43) -- Line: 150, Name: text
+                return "Bullets: " .. p43;
+            end
+        },
+        {
+            label = "bullet knockback",
+            prefix = "bulletKnockback",
+            unit = "bulletKnockback_txt",
+            button = "bulletKnockback_btn",
+
+            text = function(p44) -- Line: 153, Name: text
+                -- upvalues: roundTo (copy)
+                return "Knockback: " .. roundTo((8 + p44) / 30, 100) .. " feet";
+            end
+        },
+        {
+            label = "jump grenade",
+            prefix = "jumpGrenade",
+            unit = "jumpGrenade_txt",
+            button = "jumpGrenade_btn",
+
+            text = function(p45) -- Line: 156, Name: text
+                local v46 = 100 + 10 * p45;
+                local v47;
+
+                if v46 >= 0 then
+                    v47 = math.floor(v46);
+                else
+                    v47 = math.ceil(v46);
+                end;
+
+                return "Damage: " .. v47 .. "%";
+            end
+        }
+    }
+};
+u4.SEND = {
+    jumpSkill_btn = "jump skill",
+    criticalDamage_btn = "critical hit",
+    lootSteal_btn = "loot steal",
+    training_btn = "training",
+    selfRage_btn = "self rage",
+    mpRestore_btn = "mp restore",
+    avoidance_btn = "avoidability",
+    dash_btn = "speed dash",
+    accel_btn = "accel down",
+    barrage_btn = "arrow barrage",
+    expertArcher_btn = "expert archer",
+    tripleShot_btn = "triple shot",
+    arrowRain_btn = "arrow rain",
+    piercingArrow_btn = "piercing arrow",
+    arrowKnockback_btn = "arrow knockback",
+    downCrush_btn = "down crush",
+    powerAttack_btn = "power attack",
+    expertWarrior_btn = "expert warrior",
+    chainDistance_btn = "air slash",
+    shieldMastery_btn = "shield mastery",
+    multiAttack_btn = "multi attack",
+    meleeKnockback_btn = "melee knockback",
+    spinAttack_btn = "spin attack",
+    magicShots_btn = "magic shots",
+    expertWizard_btn = "expert wizard",
+    circularMagic_btn = "circular attack",
+    magicDistance_btn = "magic distance",
+    thunderMagic_btn = "thunder attack",
+    selfHeal_btn = "self heal",
+    grenade_btn = "grenade attack",
+    upward_btn = "upward shoot",
+    expertCowboy_btn = "expert cowboy",
+    bulletDistance_btn = "bullet distance",
+    shotgun_btn = "shotgun attack",
+    bulletKnockback_btn = "bullet knockback",
+    jumpGrenade_btn = "jump grenade",
+    guildRage_btn = "guild rage",
+    block_btn = "block",
+    guildHeal_btn = "guild heal"
+};
+
+function u4.required(p48: number) -- Line: 180
+    return "Points required: " .. p48;
+end;
+
+function u4.lvl(p49: number) -- Line: 183
+    return "lvl: " .. p49;
+end;
+
+function u4.max(p50: number) -- Line: 186
+    -- upvalues: u4 (copy)
+    return "Max lvl: " .. (p50 >= u4.INT_MAX and "infinite" or tostring(p50));
+end;
+
+function u4.buttonShown(p51: number, p52: number, p53: number, p54: number) -- Line: 191
+    local v55;
+
+    if p51 < p52 then
+        v55 = p53 <= p54;
+    else
+        v55 = false;
+    end;
+
+    return v55;
+end;
+
+function u4.levelMP(p56: number, p57: number) -- Line: 196
+    return p56 * math.ceil(p57 / 100);
+end;
+
+function u4.mp(p58: number, p59: number) -- Line: 199
+    -- upvalues: u4 (copy)
+    return "MP: " .. u4.levelMP(p58, p59);
+end;
+
+u4.LIST_FIRST = -105;
+
+function u4.listLast(p60: string) -- Line: 206
+    return p60 == "basic" and -2073 or -1227;
+end;
+
+u4.TINT = {
+    warrior = { 16711680, 0.7 },
+    archer = { 65280, 0.9 },
+    wizard = { 3311095, 1 },
+    cowboy = { 16230706, 1 }
+};
+
+function u4.tintMultiplier(p61: string) -- Line: 216
+    -- upvalues: u4 (copy)
+    local v62 = u4.TINT[p61];
+
+    if not v62 then
+        return 1, 1, 1;
+    end;
+
+    local v63 = v62[1];
+    local v64 = v62[2];
+    local v65 = bit32.rshift(v63, 16) / 255;
+    local bit32_rshift_ret = bit32.rshift(v63, 8);
+    local v66 = bit32.band(bit32_rshift_ret, 255) / 255;
+    local v67 = bit32.band(v63, 255) / 255;
+
+    return 1 - v64 + v64 * v65, 1 - v64 + v64 * v66, 1 - v64 + v64 * v67;
+end;
+
+return u4;

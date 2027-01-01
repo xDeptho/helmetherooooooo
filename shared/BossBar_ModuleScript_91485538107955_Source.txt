@@ -1,0 +1,171 @@
+-- Decompiled with Potassium's decompiler.
+
+local u1 = {
+    KINDS = {
+        Carnelia = true,
+        ["giant goo cube"] = true,
+        Kreetus = true,
+        Eclipsus = true,
+        Wormungus = true
+    },
+    AREAS = {
+        [72] = "Carnelia",
+        [27] = "giant goo cube",
+        [116] = "Kreetus",
+        [152] = "Eclipsus",
+        [158] = "Wormungus"
+    },
+    LABELS = {
+        [72] = "Carnelia\'s Health: ",
+        [27] = "Giant Goo Cube\'s Health: ",
+        [116] = "Kreetus\'s Health: ",
+        [152] = "Eclipsus\'s Health: ",
+        [158] = "Wormungus\'s Health: "
+    },
+    NAMES = {
+        [72] = "Carnelia",
+        [27] = "Giant Goo Cube",
+        [116] = "Kreetus",
+        [152] = "Eclipsus",
+        [158] = "Wormungus"
+    },
+    SHEET = "controls",
+    BG = { "boss BG", 378, 95 },
+    BAR = { "boss bar", 380, 97 },
+    TEXT = { 380, 78, 288, 19, 14 }
+};
+
+function u1.isBoss(p2) -- Line: 33
+    -- upvalues: u1 (copy)
+    local v3;
+
+    if type(p2) == "string" then
+        v3 = u1.KINDS[p2] == true;
+    else
+        v3 = false;
+    end;
+
+    return v3;
+end;
+
+function u1.inArea(p4) -- Line: 37
+    -- upvalues: u1 (copy)
+    local v5;
+
+    if type(p4) == "number" then
+        v5 = u1.AREAS[p4] ~= nil;
+    else
+        v5 = false;
+    end;
+
+    return v5;
+end;
+
+local function str(p6: number) -- Line: 42
+    if p6 == math.floor(p6) and math.abs(p6) < 1000000000000000 then
+        return string.format("%d", p6);
+    end;
+
+    return tostring(p6);
+end;
+
+function u1.pick(p7: table) -- Line: 51
+    local v8 = nil;
+    local v9 = nil;
+
+    for i, v in p7 do
+        if v8 == nil or i < v8 then
+            v9 = v;
+            v8 = i;
+        end;
+    end;
+
+    return v9;
+end;
+
+function u1.clock(p10: number) -- Line: 62
+    local math_ceil_ret = math.ceil(p10);
+    local math_max_ret = math.max(0, math_ceil_ret);
+
+    return ("%d:%02d"):format(math_max_ret // 60, math_max_ret % 60);
+end;
+
+function u1.away(p11: number, p12: number) -- Line: 68
+    -- upvalues: u1 (copy)
+    local v13 = u1.NAMES[p11] or "The boss";
+
+    if p12 > 0 then
+        return v13 .. " is back in " .. u1.clock(p12);
+    end;
+
+    return v13 .. " is on the way!";
+end;
+
+function u1.onMap(p14: number, p15: number) -- Line: 74
+    -- upvalues: u1 (copy)
+    if p15 > 0 then
+        return u1.away(p14, p15);
+    end;
+
+    return (u1.NAMES[p14] or "The boss") .. " is there now";
+end;
+
+function u1.view(p16: number, p17: any, p18: number?, p19: number?) -- Line: 80
+    -- upvalues: u1 (copy)
+    local v20 = u1.LABELS[p16];
+
+    if not v20 then
+        return nil;
+    end;
+
+    if not p17 then
+        if p19 then
+            return {
+                scale = 0,
+                text = u1.away(p16, p19)
+            };
+        end;
+
+        local v21 = {
+            scale = 0
+        };
+        local v22 = p18 or 0;
+        local v23;
+
+        if v22 == math.floor(v22) and math.abs(v22) < 1000000000000000 then
+            v23 = string.format("%d", v22);
+        else
+            v23 = tostring(v22);
+        end;
+
+        v21.text = v20 .. "0 / " .. v23;
+
+        return v21;
+    end;
+
+    local v24 = {};
+    local health = p17.health;
+    local v25;
+
+    if health == math.floor(health) and math.abs(health) < 1000000000000000 then
+        v25 = string.format("%d", health);
+    else
+        v25 = tostring(health);
+    end;
+
+    local total = p17.total;
+    local v26;
+
+    if total == math.floor(total) and math.abs(total) < 1000000000000000 then
+        v26 = string.format("%d", total);
+    else
+        v26 = tostring(total);
+    end;
+
+    v24.text = v20 .. v25 .. " / " .. v26;
+    v24.scale = p17.health / p17.total;
+
+    return v24;
+end;
+
+return u1;

@@ -1,0 +1,222 @@
+-- Decompiled with Potassium's decompiler.
+
+local ReplicatedStorage = game:GetService("ReplicatedStorage");
+local RunService = game:GetService("RunService");
+local MissionArt = require(ReplicatedStorage:WaitForChild("HHShared"):WaitForChild("Gen"):WaitForChild("MissionArt"));
+local Stage = require(script.Parent.Stage);
+local SheetUi = require(script.Parent.SheetUi);
+local FlashText = require(script.Parent.FlashText);
+local u1 = {};
+local y = MissionArt.y;
+u1.X = MissionArt.x;
+u1.Y = y;
+u1.FPS = MissionArt.fps;
+u1.SHEET = "missionAni";
+
+function u1.frameAt(p2: string, p3: number) -- Line: 31
+    -- upvalues: MissionArt (copy), u1 (copy)
+    local v4 = MissionArt.anims[p2];
+
+    if not v4 then
+        return nil;
+    end;
+
+    local v5 = math.floor(p3 * u1.FPS) + 1;
+
+    if v4.frames <= v5 then
+        return nil;
+    end;
+
+    return v5;
+end;
+
+function u1.piecesAt(p6: string, p7: number) -- Line: 44
+    -- upvalues: MissionArt (copy)
+    local v8 = MissionArt.anims[p6];
+
+    return v8 and v8.steps[p7] or {};
+end;
+
+local u9 = {};
+local u10 = {};
+u1.MOST = 5;
+local u11 = 0;
+local u12 = nil;
+
+local function draw(p13: any, p14: number) -- Line: 55
+    -- upvalues: u1 (copy), SheetUi (copy)
+    for _, v in p13.images do
+        v.Visible = false;
+    end;
+
+    local v15 = false;
+
+    for i, v in u1.piecesAt(p13.kind, p14) do
+        local v16 = v[1];
+        local v17 = v[2];
+        local v18 = v[3];
+
+        if v16 == "text" then
+            p13.text.box.Position = UDim2.fromOffset(math.floor(v17 + 0.5), (math.floor(v18 + 0.5)));
+            p13.text.box.ZIndex = i * 2;
+            p13.text:setText(p13.name);
+            v15 = true;
+        else
+            local v19 = p13.images[v16];
+
+            if not v19 then
+                v19 = SheetUi.image({
+                    x = 0,
+                    y = 0,
+                    z = 1,
+                    sheet = u1.SHEET,
+                    texture = v16,
+                    name = v16,
+                    parent = p13.root
+                });
+                p13.images[v16] = v19;
+            end;
+
+            v19.Position = UDim2.fromOffset(math.floor(v17 + 0.5), (math.floor(v18 + 0.5)));
+            v19.ZIndex = i * 2;
+            v19.Visible = true;
+        end;
+    end;
+
+    p13.text:setVisible(v15);
+end;
+
+local function remove(p20) -- Line: 81
+    -- upvalues: u9 (copy), u10 (copy), u1 (copy), u12 (ref)
+    local table_find_ret = table.find(u9, p20);
+
+    if table_find_ret then
+        table.remove(u9, table_find_ret);
+    end;
+
+    p20.root:Destroy();
+    local v21;
+
+    if #u9 == 0 then
+        v21 = table.remove(u10, 1);
+    else
+        v21 = nil;
+    end;
+
+    if v21 then
+        u1.play(v21[1], v21[2]);
+    end;
+
+    if #u9 == 0 and u12 then
+        u12:Disconnect();
+        u12 = nil;
+    end;
+end;
+
+local function step() -- Line: 97
+    -- upvalues: u9 (copy), u1 (copy), remove (copy), draw (copy)
+    local os_clock_ret = os.clock();
+
+    for i = #u9, 1, -1 do
+        local v22 = u9[i];
+        local v23 = u1.frameAt(v22.kind, os_clock_ret - v22.t0);
+        local v24;
+
+        if v23 then
+            if v23 == v22.frame then
+                v24 = i;
+            else
+                v22.frame = v23;
+                draw(v22, v23);
+                v24 = i;
+            end;
+        else
+            remove(v22);
+            v24 = i;
+        end;
+    end;
+end;
+
+function u1.play(p25: string, p26: string) -- Line: 112
+    -- upvalues: MissionArt (copy), Stage (copy), u9 (copy), u10 (copy), u1 (copy), u11 (ref), FlashText (copy), draw (copy), u12 (ref), RunService (copy), step (copy)
+    if not (MissionArt.anims[p25] and Stage.flashMenus) then
+        return;
+    end;
+
+    if #u9 > 0 then
+        if #u10 < u1.MOST then
+            table.insert(u10, { p25, p26 });
+        end;
+
+        return;
+    end;
+
+    u11 = u11 + 1;
+    local Frame = Instance.new("Frame");
+    Frame.Name = "MissionNotice_" .. p25;
+    Frame.BackgroundTransparency = 1;
+    Frame.BorderSizePixel = 0;
+    Frame.Size = UDim2.fromOffset(0, 0);
+    Frame.ZIndex = u11 + 100000;
+    Stage.grow(Frame, u1.X, u1.Y, -310, -40, 310, 16, Stage.MESSAGE);
+    Frame.Parent = Stage.flashMenus;
+    local table_clone_ret = table.clone(MissionArt.field);
+    local v27 = {
+        frame = 1,
+        kind = p25,
+        name = tostring(p26),
+        root = Frame,
+        images = {},
+        t0 = os.clock(),
+        text = FlashText.new(table_clone_ret, Frame, 2)
+    };
+    table.insert(u9, v27);
+    draw(v27, 1);
+
+    if not u12 then
+        u12 = RunService.RenderStepped:Connect(step);
+    end;
+end;
+
+function u1.clear() -- Line: 143
+    -- upvalues: u10 (copy), u9 (copy), remove (copy)
+    table.clear(u10);
+
+    for i = #u9, 1, -1 do
+        remove(u9[i]);
+        local _ = i;
+    end;
+end;
+
+function u1.count() -- Line: 150
+    -- upvalues: u9 (copy), u10 (copy)
+    return #u9 + #u10;
+end;
+
+function u1.debugState() -- Line: 155
+    -- upvalues: u9 (copy)
+    local v28 = {};
+
+    for _, v in u9 do
+        local v29 = v;
+        local v30 = {};
+
+        for i, v2 in v.images do
+            if v2.Visible then
+                table.insert(v30, i);
+            end;
+        end;
+
+        table.sort(v30);
+        table.insert(v28, {
+            kind = v29.kind,
+            frame = v29.frame,
+            images = v30,
+            text = v29.text.text
+        });
+    end;
+
+    return v28;
+end;
+
+return u1;

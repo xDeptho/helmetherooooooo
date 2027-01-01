@@ -1,0 +1,167 @@
+-- Decompiled with Potassium's decompiler.
+
+local Balance = require(script.Parent:WaitForChild("Balance"));
+local Names = require(script.Parent:WaitForChild("Names"));
+local PetStats = require(script.Parent:WaitForChild("Gen"):WaitForChild("PetStats"));
+local u1 = {
+    FIXES = table.freeze({
+        Boopis = { { "two eyed creatured", "two-eyed creature" }, { "better then a horizontal eyed", "better than a horizontal-eyed" } },
+        Boopular = { { "hardely", "hardly" }, { "spitting their tongue out of their mouth making", "sticking their tongue out of their mouth, making" } },
+        Charnatto = { { "in it\'s earlier forms, charnatto become", "in its earlier forms, charnattos become" }, { "unfaithfull", "unfaithful" }, { "They are however,", "They are, however," } },
+        Charpo = { { "plant like that is sees", "plant-like that it sees" }, { "plunt", "plump" } },
+        Chesterz = { { "other can not", "others cannot" } },
+        Chippy = { { "applies, this gives", "apples, which gives" } },
+        Dwimplepike = { { "coward ways", "cowardly ways" } },
+        Frawn = { { "as a frisky", "as a fisky" } },
+        Frinshaw = { { "Because of its hard rough skin", "Because of their hard, rough skin" }, { "highest defense of", "highest defenses of" }, { "and are will not", "and will not" } },
+        Fritterz = { { "could speak that it could", "could speak, it could" } },
+        Gibler = { { "derived form", "derived from" }, { "During it\'s lifespan giblers two", "During its lifespan a gibler\'s two" } },
+        Gobakahn = { { "Becomes of its overly large size they", "Because of its overly large size, they" } },
+        Gobloid = { { "while other welcome", "while others welcome" } },
+        Jackopump = { { "develope", "develop" } },
+        Marshraptor = { { "good as acting", "good at acting" } },
+        Marshruto = { { "leafs", "leaves" }, { "3 foot", "3-foot" } },
+        Marshy = { { "decendant", "descendant" } },
+        Moronicus = { { "They are however,", "They are, however," } },
+        ["Night Terror"] = { { "what looks like eyeball", "what look like eyeballs" }, { "terrors gene have", "terrors\' genes have" } },
+        Ozark = { { "aggresive vs their", "aggressive than their" } },
+        Pablet = { { "multi-stomach organs setup", "multi-stomach setup" } },
+        Pengman = { { "spout a large 3rd middle horn", "sprout a large 3rd horn" }, { "head allowing", "head, allowing" } },
+        Pumperoni = { { "strogest", "strongest" }, { "It\'s large", "Its large" } },
+        Pumpman = { { "Pumpmans hard", "A pumpman\'s hard" } },
+        Quackman = { { "havnig large beeks", "having large beaks" }, { "uneffective", "ineffective" } },
+        Quackster = { { "quacksters personalities", "quacksters\' personalities" } },
+        Rabeeto = { { "During it\'s 3rd transformation rebeeto", "During their 3rd transformation rabeetos" }, { "mutliple levels of brain functions", "multiple levels of brain function" } },
+        Rexosaur = { { "existance", "existence" }, { "usefullness", "usefulness" } },
+        Ritardo = { { "environment then", "environment than" } },
+        Roblost = { { "Althouh", "Although" } },
+        Robotix = { { "house hold computers, however many", "household computers; however, many" } },
+        Spooker = { { "stairing", "staring" }, { "legend, however no", "legend; however, no" } },
+        Squatch = { { "Cousins to that large", "Cousins to the large" } },
+        Tarma = { { "on it\'s head", "on its head" }, { "a tarmas diet begin to", "a tarma\'s diet begins to" }, { "rott", "rot" } },
+        Tebra = { { "Furry little creature,", "Furry little creatures," }, { "terbras", "tebras" } },
+        Tebroni = { { "so much of fleas, that", "so many fleas that" } },
+        Tebrumpt = { { "It\'s other", "Its other" }, { "cudly, however tebrumpts", "cuddly; however, tebrumpts" } },
+        Technotron = { { "It\'s dull boosters", "Its dual boosters" } },
+        Teemore = { { "develope", "develop" } },
+        Thornotaur = { { "accute", "acute" } },
+        Thumper = { { "once they got", "once they have" } },
+        Yeterz = { { "hard to be tained and are always yerning", "hard to tame and are always yearning" } }
+    })
+};
+
+function u1.corrected(p2: string, p3: string) -- Line: 54
+    -- upvalues: u1 (copy), Names (copy)
+    for _, v in u1.FIXES[p2] or {} do
+        local string_find_ret, v4 = string.find(p3, v[1], 1, true);
+
+        if string_find_ret then
+            p3 = string.sub(p3, 1, string_find_ret - 1) .. v[2] .. string.sub(p3, v4 + 1);
+        end;
+    end;
+
+    return Names.within(p3);
+end;
+
+u1.MODES = table.freeze({
+    fept = "The pet deals 150% damage, allowing it to hit things far out of its league.  The attack rate is much slower than in full attack mode.",
+    fpt = "The pet deals 125% damage, allowing it to hit things that are out of its league.  However, the attack rate is slower than in full attack mode.",
+    fa = "The pet deals 100% damage at a faster rate than in full power attack mode but at a slower rate than in quick attack mode.",
+    qa = "The pet deals 75% damage at a faster rate than in full attack mode.  Deals the highest damage overall, but in small hits.",
+    m = "Allows you to ride your pet.  Your range, magic, artillery, and power increase by 40% of the pet\'s power.",
+    hlha = "Your pet attacks half as often as in full attack mode and picks up 50% of the items it encounters.",
+    ipd = "15% of your pet\'s dexterity counts for your critical hits.  This bonus does NOT increase your movement speed, and it brings no luck.",
+    hfhea = "Your pet\'s attacks deal 150% damage, half as often as in full extreme power attack mode, and it picks up 50% of the items it encounters.",
+    qptqa = "Your pet attacks 75% as much as it would in full attack mode and picks up 25% of the items it comes across.",
+    hcptqa = "Your pet picks up 50% of the coins it encounters and attacks 75% as often as in full attack mode.",
+    fd = "Your pet has 150% of its defense, but it does not attack or loot in this mode.  The change to its defense does not show in its stats in the pet menu.",
+    hdha = "Your pet has 125% of its defense and attacks half as often as in full attack mode.  The change to its defense does not show in its stats in the pet menu.",
+    b = "Your pet has 115% of its defense, and 15% of its dexterity counts for your critical hits.  It attacks half as much as in full attack mode.  Your move speed stays the same.",
+    n = "Your pet will not attack, be defensive, loot, etc.  It will simply follow you around.",
+    il = ("Monsters drop items %d%% more often while this pet is out.  Several pets and their gear add up."):format(Balance.PET_LUCK)
+});
+
+function u1.mode(p5) -- Line: 84
+    -- upvalues: u1 (copy)
+    local table_clone_ret = table.clone(p5);
+    table_clone_ret.name = string.gsub(p5.name, " Defensive Mode$", " defensive mode");
+    table_clone_ret.description = u1.MODES[p5.code] or p5.description;
+
+    return table_clone_ret;
+end;
+
+u1.FORM_LEVELS = table.freeze({ 30, 60 });
+local u6 = nil;
+
+function u1.nextForm(p7) -- Line: 96
+    -- upvalues: u6 (ref), PetStats (copy), u1 (copy)
+    local v8 = u6;
+
+    if not v8 then
+        v8 = {};
+
+        for i, v in PetStats.types do
+            if v.second and PetStats.types[v.second] then
+                v8[i] = {
+                    into = v.second,
+                    level = u1.FORM_LEVELS[1]
+                };
+
+                if v.third and PetStats.types[v.third] then
+                    v8[v.second] = {
+                        into = v.third,
+                        level = u1.FORM_LEVELS[2]
+                    };
+                end;
+            end;
+        end;
+
+        u6 = v8;
+    end;
+
+    if type(p7) == "string" then
+        return v8[p7];
+    end;
+
+    return nil;
+end;
+
+function u1.facts(p9) -- Line: 113
+    local v10 = {};
+
+    if type(p9) ~= "table" then
+        return v10;
+    end;
+
+    if type(p9.originalOwner) == "string" and p9.originalOwner ~= "" then
+        table.insert(v10, "First owner: " .. p9.originalOwner);
+    end;
+
+    local v11 = tonumber(p9.scrollsUsed);
+
+    if v11 then
+        local v12 = "Books read: " .. math.floor(v11);
+        table.insert(v10, v12);
+    end;
+
+    return v10;
+end;
+
+function u1.growth(p13) -- Line: 128
+    -- upvalues: u1 (copy), Names (copy)
+    local v14;
+
+    if type(p13) == "table" then
+        v14 = u1.nextForm(p13.type);
+    else
+        v14 = false;
+    end;
+
+    if v14 then
+        return "Evolves into " .. Names.of(v14.into) .. ((tonumber(p13.level) or 1) >= v14.level and ": it is ready" or " at level " .. v14.level);
+    end;
+
+    return nil;
+end;
+
+return u1;

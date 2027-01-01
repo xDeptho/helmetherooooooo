@@ -1,0 +1,95 @@
+-- Decompiled with Potassium's decompiler.
+
+local u10 = {
+    LABEL = "give energy",
+    HOLD_FRAME = 999,
+    LAST_FRAME = 999,
+    GIVE_DRAIN = 0.00046275,
+    EVERY = 20,
+    RANGE = 500,
+    STEP = 2,
+    SLACK = 20,
+    REACH = 30,
+    IMAGE = "energy orb",
+
+    scale = function(p1: number) -- Line: 40, Name: scale
+        return (p1 >= 1000 and 1 or p1 / 1000) + 0.2;
+    end,
+
+    gain = function(p2: number) -- Line: 45, Name: gain
+        return p2 / 100;
+    end,
+
+    canStart = function(p3: string, p4: boolean, p5: boolean, p6: boolean) -- Line: 51, Name: canStart
+        local v7 = p4 and not p5;
+
+        if v7 then
+            if p3 ~= "standing" then
+                p6 = false;
+            end;
+        else
+            p6 = v7;
+        end;
+
+        return p6;
+    end,
+
+    holds = function(p8: boolean, p9: boolean) -- Line: 56, Name: holds
+        return p8 and p9;
+    end
+};
+
+function u10.sendsBetween(p11: number, p12: number) -- Line: 63
+    -- upvalues: u10 (copy)
+    local v13;
+
+    if p11 < p12 then
+        v13 = p12 // u10.EVERY > p11 // u10.EVERY;
+    else
+        v13 = false;
+    end;
+
+    return v13;
+end;
+
+function u10.move(p14: table, p15: number, p16: number) -- Line: 69
+    -- upvalues: u10 (copy)
+    if math.abs(p15 - p14.x) > u10.SLACK then
+        local v17;
+
+        if p14.x < p15 then
+            v17 = u10.STEP;
+        else
+            v17 = -u10.STEP;
+        end;
+
+        p14.x = p14.x + v17;
+    end;
+
+    if math.abs(p16 - p14.y) > u10.SLACK then
+        local v18;
+
+        if p14.y < p16 then
+            v18 = u10.STEP;
+        else
+            v18 = -u10.STEP;
+        end;
+
+        p14.y = p14.y + v18;
+    end;
+
+    local v19 = p15 - p14.x;
+    local v20 = p16 - p14.y;
+
+    return math.sqrt(v19 * v19 + v20 * v20) < u10.REACH;
+end;
+
+function u10.near(p21: number, p22: number, p23: number, p24: number) -- Line: 81
+    -- upvalues: u10 (copy)
+    local v25 = p21 - p23;
+    local v26 = p22 - p24;
+
+    return math.sqrt(v25 * v25 + v26 * v26) < u10.RANGE;
+end;
+
+return u10;

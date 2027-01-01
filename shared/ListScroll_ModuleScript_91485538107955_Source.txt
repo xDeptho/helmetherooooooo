@@ -1,0 +1,116 @@
+-- Decompiled with Potassium's decompiler.
+
+local u1 = {
+    TOP = -148,
+    BOTTOM = 189,
+    NOTCH = 51
+};
+
+function u1.clampKnob(p2: number) -- Line: 16
+    -- upvalues: u1 (copy)
+    return math.clamp(p2, u1.TOP, u1.BOTTOM);
+end;
+
+function u1.place(p3: number, p4: table) -- Line: 22
+    -- upvalues: u1 (copy)
+    return p4[1] + (p4[2] - p4[1]) * (p3 - u1.TOP) / (u1.BOTTOM - u1.TOP);
+end;
+
+function u1.at(p5: number, p6: table) -- Line: 25
+    -- upvalues: u1 (copy)
+    return u1.TOP + (u1.BOTTOM - u1.TOP) * (p5 - p6[1]) / (p6[2] - p6[1]);
+end;
+
+function u1.y(p7: number, p8: number, p9: number) -- Line: 30
+    -- upvalues: u1 (copy)
+    if p8 <= p9 then
+        return p8;
+    end;
+
+    local v10 = (u1.clampKnob(p7) - u1.TOP) / (u1.BOTTOM - u1.TOP);
+
+    return p8 + (p9 - p8) * v10;
+end;
+
+function u1.knob(p11: number, p12: number, p13: number) -- Line: 39
+    -- upvalues: u1 (copy)
+    if p12 <= p13 then
+        return u1.TOP;
+    end;
+
+    return u1.TOP + (u1.BOTTOM - u1.TOP) * math.clamp((p11 - p12) / (p13 - p12), 0, 1);
+end;
+
+local function rest(p14: number, p15: number, p16: number, p17: number) -- Line: 47
+    if p16 <= p17 then
+        return p16;
+    end;
+
+    local v18 = p16 - math.round((p16 - p14) / p15) * p15;
+    local math_clamp_ret = math.clamp(v18, p17, p16);
+
+    if math.abs(p17 - p14) < math.abs(math_clamp_ret - p14) then
+        return p17;
+    end;
+
+    return math_clamp_ret;
+end;
+
+function u1.settle(p19: number, p20: number, p21: number, p22: number) -- Line: 56
+    -- upvalues: u1 (copy)
+    local knob = u1.knob;
+    local v23 = u1.y(p19, p21, p22);
+    local v24;
+
+    if p21 <= p22 then
+        v24 = p21;
+    else
+        local v25 = p21 - math.round((p21 - v23) / p20) * p20;
+        v24 = math.clamp(v25, p22, p21);
+
+        if math.abs(p22 - v23) < math.abs(v24 - v23) then
+            v24 = p22;
+        end;
+    end;
+
+    return knob(v24, p21, p22);
+end;
+
+function u1.notch(p26: number) -- Line: 61
+    -- upvalues: u1 (copy)
+    local math_round_ret = math.round(u1.NOTCH / p26);
+
+    return math.max(1, math_round_ret) * p26;
+end;
+
+function u1.wheel(p27: number, p28: number, p29: number, p30: number, p31: number) -- Line: 67
+    -- upvalues: u1 (copy)
+    local v32 = u1.y(p27, p30, p31) + p28 * u1.notch(p29);
+    local knob = u1.knob;
+    local v33;
+
+    if math.abs(p28) >= 1 then
+        if p30 <= p31 then
+            v33 = p30;
+        else
+            local v34 = p30 - math.round((p30 - v32) / p29) * p29;
+            v33 = math.clamp(v34, p31, p30);
+
+            if math.abs(p31 - v32) < math.abs(v33 - v32) then
+                v33 = p31;
+            end;
+        end;
+    else
+        v33 = v32;
+    end;
+
+    return knob(v33, p30, p31);
+end;
+
+function u1.touch(p35: number, p36: number, p37: number, p38: number) -- Line: 73
+    local math_min_ret = math.min(p37, p38);
+
+    return math.clamp(p35 + p36, math_min_ret, p37);
+end;
+
+return u1;

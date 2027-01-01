@@ -1,0 +1,738 @@
+-- Decompiled with Potassium's decompiler.
+
+local Formulas = require(script.Parent:WaitForChild("Formulas"));
+local HeroLook = require(script.Parent:WaitForChild("HeroLook"));
+local Names = require(script.Parent:WaitForChild("Names"));
+local u1 = {
+    TITLE = "MASTER PANEL",
+    STAT_MOST = 1000000,
+    HERO_LEVEL_MOST = 9999,
+    PET_LEVEL_MOST = 1500,
+    SKILL_LEVEL_MOST = 999,
+    DEX_MOST = 300,
+    GIVE_MOST = 999,
+    DROP_MOST = 30,
+    SPAWN_MOST = 20,
+    XP_EVENTS = table.freeze({ 15, 30, 60, 120, 180, 360, 720, 1440, 2880 }),
+    PAGE = 60,
+    BOOKS = table.freeze({
+        trades = true,
+        drops = true,
+        finds = true,
+        chat = true
+    }),
+    IN_LINE = table.freeze({
+        items = true,
+        pets = true,
+        tickets = true,
+        money = true,
+        horn = true
+    }),
+    CHAT_DAYS = 30
+};
+u1.HERO = table.freeze({
+    {
+        key = "level",
+        words = "Level",
+        least = 1,
+        color = "gold",
+        about = "Higher: the ability and skill points of those levels come with it. Lower: stats, points and skills shrink with it, down to a new hero\'s at level 1.",
+        most = u1.HERO_LEVEL_MOST
+    },
+    {
+        key = "xp",
+        words = "XP",
+        least = 0,
+        color = "gold",
+        about = "Into this level."
+    },
+    {
+        key = "health",
+        words = "Health",
+        least = 1,
+        most = 1000000,
+        color = "hp"
+    },
+    {
+        key = "mp",
+        words = "MP",
+        least = 0,
+        most = 1000000,
+        color = "mp"
+    },
+    {
+        key = "money",
+        words = "Money",
+        least = 0,
+        color = "pale",
+        most = Formulas.MONEY_MAX
+    },
+    {
+        key = "bank",
+        words = "Bank",
+        least = 0,
+        color = "pale",
+        most = Formulas.MONEY_MAX
+    },
+    {
+        key = "tickets",
+        words = "Tickets",
+        least = 0,
+        most = 999999,
+        color = "pale"
+    },
+    {
+        key = "abilityPoints",
+        words = "Ability points",
+        least = 0,
+        most = 99999,
+        color = "pale"
+    },
+    {
+        key = "skillPoints",
+        words = "Skill points",
+        least = 0,
+        most = 99999,
+        color = "pale"
+    },
+    {
+        key = "dex",
+        words = "Dexterity",
+        least = 0,
+        color = "gold",
+        most = u1.DEX_MOST
+    },
+    {
+        key = "power",
+        words = "Power",
+        least = 0,
+        most = 1000000,
+        color = "power"
+    },
+    {
+        key = "range",
+        words = "Range",
+        least = 0,
+        most = 1000000,
+        color = "range"
+    },
+    {
+        key = "magic",
+        words = "Magic",
+        least = 0,
+        most = 1000000,
+        color = "magic"
+    },
+    {
+        key = "artillery",
+        words = "Artillery",
+        least = 0,
+        most = 1000000,
+        color = "artillery"
+    },
+    {
+        key = "defense",
+        words = "Defense",
+        least = 0,
+        most = 1000000,
+        color = "grey"
+    },
+    {
+        key = "fishing",
+        words = "Fishing level",
+        least = 1,
+        color = "pale",
+        most = u1.SKILL_LEVEL_MOST
+    },
+    {
+        key = "chopping",
+        words = "Chopping level",
+        least = 1,
+        color = "pale",
+        most = u1.SKILL_LEVEL_MOST
+    },
+    {
+        key = "kills",
+        words = "Kills",
+        least = 0,
+        most = 999999999,
+        color = "pale"
+    },
+    {
+        key = "pvpKills",
+        words = "Wins in PvP",
+        least = 0,
+        most = 999999999,
+        color = "pale"
+    },
+    {
+        key = "doubleXp",
+        words = "Double XP",
+        least = 0,
+        most = 6000,
+        color = "gold",
+        about = "In minutes. They only run down while the hero fights."
+    }
+});
+u1.CLASSES = table.freeze({ "warrior", "archer", "mage", "cowboy" });
+local u2 = { "Boy 1", "Boy 2", "Boy 3", "Boy 4", "Girl 1", "Girl 2", "Girl 3", "Girl 4" };
+u1.LOOK = table.freeze({
+    {
+        key = "class",
+        words = "Class",
+        most = 4,
+
+        say = function(p3: number) -- Line: 59, Name: say
+            -- upvalues: u1 (copy)
+            return string.gsub(u1.CLASSES[p3] or "", "^%l", string.upper);
+        end
+    },
+    {
+        key = "skin",
+        words = "Body",
+        most = 8,
+
+        say = function(p4: number) -- Line: 62, Name: say
+            -- upvalues: u2 (copy)
+            return u2[p4] or "";
+        end
+    },
+    {
+        key = "eyes",
+        words = "Eyes",
+        most = 6,
+        say = tostring
+    },
+    {
+        key = "hair",
+        words = "Hair",
+        most = HeroLook.HAIR_MOST,
+        say = tostring
+    },
+    {
+        key = "beard",
+        words = "Beard",
+        most = 8,
+
+        say = function(p5: number) -- Line: 67, Name: say
+            return p5 == 1 and "None" or tostring(p5 - 1);
+        end
+    }
+});
+u1.UNLOCKS = table.freeze({
+    {
+        key = "moreitems",
+        words = "+10 Item Capacity",
+        most = Formulas.MAX_BAG_UPGRADES
+    },
+    {
+        key = "morestack",
+        words = "Stacks of 10"
+    },
+    {
+        key = "bankitems",
+        words = "Item Storage"
+    },
+    {
+        key = "permSale",
+        words = "Permanent Resale"
+    },
+    {
+        key = "halo",
+        words = "Halo"
+    },
+    {
+        key = "doublejump",
+        words = "Double Jump"
+    },
+    {
+        key = "teleport",
+        words = "Map Teleport"
+    },
+    {
+        key = "doubledrop",
+        words = "Double Drop"
+    },
+    {
+        key = "zombie",
+        words = "Zombie Skin"
+    },
+    {
+        key = "wardrobe",
+        words = "Wardrobe"
+    },
+    {
+        key = "enemycontrol",
+        words = "Manual Enemy Control"
+    },
+    {
+        key = "roboalert",
+        words = "Robo Alert"
+    },
+    {
+        key = "fishradar",
+        words = "Shiny Fish Radar"
+    },
+    {
+        key = "baitextend",
+        words = "Bait Extension"
+    },
+    {
+        key = "petxp",
+        words = "0% to 100% XP Split"
+    },
+    {
+        key = "morepets",
+        words = "+4 Pet Capacity"
+    },
+    {
+        key = "pet2",
+        words = "Second pet out"
+    },
+    {
+        key = "pet3",
+        words = "Third pet out"
+    },
+    {
+        key = "pet4",
+        words = "Fourth pet out"
+    },
+    {
+        key = "pet5",
+        words = "Fifth pet out"
+    },
+    {
+        key = "pet6",
+        words = "Sixth pet out"
+    },
+    {
+        key = "pet7",
+        words = "Seventh pet out"
+    },
+    {
+        key = "pet8",
+        words = "Eighth pet out"
+    },
+    {
+        key = "manualcontrol",
+        words = "Manual Pet Control"
+    },
+    {
+        key = "orbfocus",
+        words = "Orb Specialization"
+    },
+    {
+        key = "Slot2",
+        words = "Hero slot 2",
+        slot = true
+    },
+    {
+        key = "Slot3",
+        words = "Hero slot 3",
+        slot = true
+    },
+    {
+        key = "Slot4",
+        words = "Hero slot 4",
+        slot = true
+    }
+});
+u1.SKILL_MOST = 1000;
+u1.PET = table.freeze({
+    {
+        key = "level",
+        words = "Level",
+        least = 1,
+        color = "gold",
+        about = "XP, health, power, dexterity and defense go up or down with it. The pet never evolves by this.",
+        most = u1.PET_LEVEL_MOST
+    },
+    {
+        key = "xp",
+        words = "XP",
+        least = 0,
+        color = "gold",
+        about = "Into this level."
+    },
+    {
+        key = "health",
+        words = "Health",
+        least = 1,
+        most = 1000000,
+        color = "hp"
+    },
+    {
+        key = "power",
+        words = "Power",
+        least = 0,
+        most = 1000000,
+        color = "power"
+    },
+    {
+        key = "dex",
+        words = "Dexterity",
+        least = 0,
+        most = 1000000,
+        color = "range",
+        about = "Pets have no maximum of their own. From 300 on every hit is a critical one."
+    },
+    {
+        key = "defense",
+        words = "Defense",
+        least = 0,
+        most = 1000000,
+        color = "grey"
+    },
+    {
+        key = "love",
+        words = "Love",
+        least = 0,
+        most = 100,
+        color = "power"
+    }
+});
+u1.DEEDS = table.freeze({ "heal", "energy", "map" });
+u1.MISSION = table.freeze({ "not started", "started", "done" });
+u1.BANS = table.freeze({ {
+        words = "1 DAY",
+        days = 1,
+        say = "for one day"
+    }, {
+        words = "7 DAYS",
+        days = 7,
+        say = "for seven days"
+    }, {
+        words = "30 DAYS",
+        days = 30,
+        say = "for thirty days"
+    }, {
+        words = "FOREVER",
+        days = -1,
+        say = "for good"
+    } });
+u1.REASONS = table.freeze({ "Cheating", "Scamming", "Insults", "Harassment" });
+u1.REASON_MOST = 60;
+u1.DESK_REASONS = table.freeze({ "Cheating", "Scamming", "Insults", "Harassment", "Spamming", "Selling for real money", "Abusing a bug", "Inappropriate behavior", "Breaking the rules" });
+u1.DESK_GIFTS = table.freeze({
+    money = 1000000,
+    tickets = 500,
+    item = 99
+});
+u1.DESK_SAYS = table.freeze({
+    party = "Drop party in $n minutes! Come to $a.",
+    partynow = "The drop party starts now! Come to $a.",
+    event = "An event starts in $n minutes! Come to $a.",
+    eventnow = "The event starts now! Come to $a.",
+    boss = "We hunt a boss in $n minutes! Meet at $a.",
+    update = "A new update comes in $n minutes. Your progress is saved.",
+    thanks = "Thank you all for playing Helmet Legends!"
+});
+
+function u1.reason(p6) -- Line: 152
+    -- upvalues: u1 (copy)
+    if type(p6) ~= "string" or (#p6 > 1000 or not utf8.len(p6)) then
+        return nil;
+    end;
+
+    local v7 = string.match(string.gsub(p6, "%s+", " "), "^%s*(.-)[%s%.]*$") or "";
+
+    if (utf8.len(v7) or 0) > u1.REASON_MOST then
+        local v8 = utf8.offset(v7, u1.REASON_MOST + 1) - 1;
+        v7 = string.sub(v7, 1, v8);
+    end;
+
+    if v7 == "" then
+        return nil;
+    end;
+
+    return v7;
+end;
+
+function u1.because(p9: string?) -- Line: 164
+    return not p9 and "" or " Reason: " .. p9 .. ".";
+end;
+
+u1.PAST = table.freeze({
+    warn = "Warning",
+    kick = "Kick",
+    ban = "Ban",
+    unban = "Unban",
+    tradeban = "Trade ban",
+    tradeok = "Can trade again"
+});
+
+function u1.pastLine(p10) -- Line: 170
+    -- upvalues: u1 (copy)
+    local v11 = u1.BANS[p10.l];
+
+    return (u1.PAST[p10.c] or tostring(p10.c)) .. (not v11 and "" or (v11.days < 0 and ", forever" or ", " .. string.lower(v11.words)));
+end;
+
+function u1.pastWords(p12: table) -- Line: 176
+    local v13 = {};
+
+    for _, v in { { "warn", "warning" }, { "kick", "kick" }, { "ban", "ban" }, { "tradeban", "trade ban" } } do
+        local v14 = v;
+        local v15 = 0;
+
+        for _, v2 in p12 do
+            v15 = v15 + (v2.c == v14[1] and 1 or 0);
+        end;
+
+        if v15 > 0 then
+            table.insert(v13, v15 .. " " .. v14[2] .. (v15 == 1 and "" or "s"));
+        end;
+    end;
+
+    if #v13 > 0 then
+        return table.concat(v13, ", ");
+    end;
+
+    return nil;
+end;
+
+u1.SAME = 180;
+
+function u1.pastOf(p16: table, p17: table) -- Line: 193
+    -- upvalues: u1 (copy)
+    local table_clone_ret = table.clone(p16);
+
+    for _, v in p17 do
+        local v18 = v;
+        local v19 = false;
+
+        for _, v2 in p16 do
+            if not v19 then
+                if v2.c == v18.c then
+                    v19 = math.abs(v2.t - v18.t) < u1.SAME;
+                else
+                    v19 = false;
+                end;
+            end;
+        end;
+
+        if not v19 then
+            table.insert(table_clone_ret, v18);
+        end;
+    end;
+
+    table.sort(table_clone_ret, function(p20, p21) -- Line: 204
+        return p20.t > p21.t;
+    end);
+
+    return table_clone_ret;
+end;
+
+function u1.banWords(p22: table, p23: number, p24: string?) -- Line: 212
+    -- upvalues: u1 (copy)
+    local v25 = p22.days < 0 and "" or ", until " .. string.gsub(os.date("!%B %d, %Y, %H:%M", p23 + p22.days * 86400), "^(%a+) 0", "%1 ") .. " UTC";
+
+    return ("You are banned from Helmet Legends %s%s."):format(p22.say, v25) .. u1.because(p24);
+end;
+
+function u1.kickWords(p26: string?) -- Line: 218
+    -- upvalues: u1 (copy)
+    return "You were asked to leave this server." .. u1.because(p26);
+end;
+
+function u1.howLong(p27: number) -- Line: 223
+    if p27 < 0 then
+        return "for good";
+    end;
+
+    for _, v in { { 86400, "day" }, { 3600, "hour" }, { 60, "minute" } } do
+        if v[1] < p27 or v[1] == 60 then
+            local math_ceil_ret = math.ceil(p27 / v[1]);
+            local math_max_ret = math.max(1, math_ceil_ret);
+
+            return math_max_ret .. " " .. v[2] .. (math_max_ret == 1 and "" or "s");
+        end;
+    end;
+
+    return "";
+end;
+
+function u1.field(p28: table, p29: any) -- Line: 236
+    for _, v in p28 do
+        if v.key == p29 then
+            return v;
+        end;
+    end;
+
+    return nil;
+end;
+
+function u1.range(p30: table, p31: number) -- Line: 246
+    -- upvalues: Formulas (copy)
+    local least = p30.least;
+    local most = p30.most;
+
+    if not most then
+        local v32 = Formulas.xpThreshold(p31) - 1;
+        most = math.max(0, v32);
+    end;
+
+    return least, most;
+end;
+
+local u33 = {
+    [""] = 1,
+    k = 1000,
+    m = 1000000,
+    b = 1000000000
+};
+
+function u1.number(p34: string) -- Line: 252
+    -- upvalues: Formulas (copy), u33 (copy)
+    local string_lower_ret = string.lower((string.gsub(p34, "[%s,%$]", "")));
+
+    if string_lower_ret == "max" then
+        return Formulas.MONEY_MAX;
+    end;
+
+    local string_match_ret, v35 = string.match(string_lower_ret, "^(%d+%.?%d*)([kmb]?)$");
+
+    if string_match_ret then
+        string_match_ret = tonumber(string_match_ret);
+    end;
+
+    if not string_match_ret then
+        return nil;
+    end;
+
+    local v36 = math.min(string_match_ret * u33[v35], Formulas.MONEY_MAX) + 0.5;
+
+    return math.floor(v36);
+end;
+
+function u1.commas(p37: number) -- Line: 266
+    local string_format_ret = string.format("%d", p37);
+    local v38;
+
+    repeat
+        string_format_ret, v38 = string.gsub(string_format_ret, "^(%-?%d+)(%d%d%d)", "%1,%2");
+    until v38 == 0;
+
+    return string_format_ret;
+end;
+
+local u39 = {
+    none = true,
+    nothing = true,
+    ["none shoe"] = true,
+    ["pet none helmet"] = true
+};
+u1.KINDS = table.freeze({
+    weapon = "Weapon",
+    helmet = "Helmet",
+    shirt = "Shirt",
+    pants = "Pants",
+    shoes = "Shoes",
+    item = "Item",
+    ["pet helmet"] = "Pet helmet",
+    fish = "Fish",
+    accessory = "Accessory",
+    pet = "Pet"
+});
+
+function u1.things(p40: table, p41: table?) -- Line: 285
+    -- upvalues: u39 (copy), u1 (copy), Names (copy)
+    local v42 = {};
+    local v43 = {};
+
+    for i, v in p40 do
+        local v44 = i;
+
+        for i2 in v do
+            if not (u39[i2] or (v42[i2] or not u1.KINDS[v44])) then
+                v42[i2] = true;
+                table.insert(v43, {
+                    name = i2,
+                    kind = v44
+                });
+
+                if v44 == "fish" then
+                    table.insert(v43, {
+                        name = "shiny " .. i2,
+                        kind = v44
+                    });
+                end;
+            end;
+        end;
+    end;
+
+    for i in p41 or {} do
+        table.insert(v43, {
+            kind = "pet",
+            name = i
+        });
+    end;
+
+    table.sort(v43, function(p45, p46) -- Line: 302
+        -- upvalues: Names (ref)
+        local string_lower_ret = string.lower(Names.of(p45.name));
+        local string_lower_ret2 = string.lower(Names.of(p46.name));
+
+        if string_lower_ret ~= string_lower_ret2 then
+            return string_lower_ret < string_lower_ret2;
+        end;
+
+        if p45.kind == p46.kind then
+            return p45.name < p46.name;
+        end;
+
+        return p45.kind < p46.kind;
+    end);
+
+    return v43;
+end;
+
+function u1.giveable(p47) -- Line: 309
+    -- upvalues: u39 (copy)
+    local v48;
+
+    if type(p47) == "string" then
+        v48 = not u39[p47];
+    else
+        v48 = false;
+    end;
+
+    return v48;
+end;
+
+function u1.search(p49: table, p50: string) -- Line: 314
+    -- upvalues: Names (copy), u1 (copy)
+    local string_split_ret = string.split(string.lower(string.gsub(p50, "%s+", " ")), " ");
+    local string_match_ret = string.match(string.lower(p50), "^%s*(.-)%s*$");
+    local v51 = {};
+    local v52 = {};
+
+    for _, v in p49 do
+        local string_lower_ret = string.lower(Names.of(v.name));
+        local v53 = string_lower_ret .. " " .. string.lower(u1.KINDS[v.kind]) .. " " .. string.lower(v.name);
+        local v54 = v;
+        local v55 = true;
+
+        for _, v2 in string_split_ret do
+            if v55 then
+                v55 = v2 == "" and true or string.find(v53, v2, 1, true) ~= nil;
+            end;
+        end;
+
+        if v55 then
+            local v56;
+
+            if string_match_ret == "" or string.sub(string_lower_ret, 1, #string_match_ret) ~= string_match_ret and string.lower(u1.KINDS[v54.kind]) ~= string_match_ret then
+                v56 = v51;
+            else
+                v56 = v52;
+            end;
+
+            table.insert(v56, v54);
+        end;
+    end;
+
+    return table.move(v51, 1, #v51, #v52 + 1, v52);
+end;
+
+return u1;

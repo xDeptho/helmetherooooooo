@@ -1,0 +1,50 @@
+-- Decompiled with Potassium's decompiler.
+
+local u1 = {
+    PLACES = table.freeze({
+        [12] = { 1050, 1675 },
+        [30] = { 5195, 1345 },
+        [55] = { 4770, 1345 },
+        [56] = { 3225, 1510 },
+        [83] = { 3130, 1510 },
+        [112] = { 1590, 1180 },
+        [113] = { 1640, 1345 },
+        [114] = { 460, 1345 }
+    }),
+    ARENAS = table.freeze({
+        [112] = true,
+        [113] = true,
+        [114] = true
+    }),
+    EVERY = 15,
+    WORDS = table.freeze({
+        main = "MAIN GAME",
+        pvp = "PVP"
+    }),
+    NOBODY = table.freeze({
+        main = "fight and level",
+        pvp = "hero against hero"
+    }),
+    TOLD = table.freeze({
+        trade = "This is a Trading Server: nothing attacks you here, and everybody comes to trade. The signpost leads back to the main game.",
+        pvp = "This is a PvP Server: heroes can attack each other here. The signposts in the towns and the button on the map lead back."
+    })
+};
+
+function u1.leads(p2: string, p3: number, p4: boolean) -- Line: 34
+    -- upvalues: u1 (copy)
+    if u1.PLACES[p3] then
+        return (p2 == "trade" or p2 == "pvp") and "main" or (p4 and u1.ARENAS[p3] and "pvp" or nil);
+    end;
+
+    return nil;
+end;
+
+function u1.line(p5: string, p6: any) -- Line: 44
+    -- upvalues: u1 (copy)
+    local v7 = type(p6) ~= "number" and 0 or p6;
+
+    return v7 <= 0 and (u1.NOBODY[p5] or "") or (v7 == 1 and "1 player now" or v7 .. " players now");
+end;
+
+return table.freeze(u1);

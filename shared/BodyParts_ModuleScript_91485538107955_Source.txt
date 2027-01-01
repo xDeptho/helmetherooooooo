@@ -1,0 +1,1237 @@
+-- Decompiled with Potassium's decompiler.
+
+local Gen = game:GetService("ReplicatedStorage"):WaitForChild("HHShared"):WaitForChild("Gen");
+local Body = require(Gen:WaitForChild("Body"));
+local Atlas = require(Gen:WaitForChild("Atlas"));
+local GuildFlag = require(Gen.Parent:WaitForChild("GuildFlag"));
+local u1 = {
+    SHEET = "items_pets_bodies",
+    FRAMES = Body.frames,
+    PARTS = table.freeze({ "acc", "weapon2", "rightArm", "rightLeg", "leftLeg", "body", "head", "leftArm", "weapon1" })
+};
+local table_freeze_ret = table.freeze({
+    ["white shirt"] = true,
+    none = true,
+    ["coconut armor"] = true,
+    ["archer shirt"] = true,
+    ["bronze plate armor"] = true,
+    ["super hero shirt"] = true,
+    ["ballerina outfit"] = true
+});
+local table_freeze_ret2 = table.freeze({
+    none = true,
+    ["green shorts"] = true,
+    ["bronze plate legs"] = true,
+    ["ballerina stockings"] = true
+});
+local table_freeze_ret3 = table.freeze({
+    ["pink balloon"] = true,
+    ["balloon pack"] = true
+});
+u1.CLASS_WEAPON = table.freeze({
+    warrior = "stick",
+    mage = "basic wand",
+    archer = "slingshot",
+    cowboy = "airsoft gun"
+});
+u1.EXAMPLES = table.freeze({
+    warrior = { {
+            helmet = "helmet of hatred",
+            shirt = "armor of hatred",
+            pants = "legs of hatred",
+            weapon = "single hatred blade",
+            weapon2 = "single hatred blade",
+            shoe = "imperial boot"
+        }, {
+            helmet = "knight helmet",
+            shirt = "knight armor",
+            pants = "knight armor legs",
+            weapon = "teardrop blade",
+            weapon2 = "none",
+            shoe = "steel boot"
+        } },
+    archer = { {
+            helmet = "archer hat",
+            shirt = "archer shirt",
+            pants = "archer pants",
+            weapon = "triple leaf bow",
+            weapon2 = "none",
+            shoe = "elf bell shoe"
+        }, {
+            helmet = "strong basket helmet",
+            shirt = "strong armor",
+            pants = "strong legs",
+            weapon = "night glow bow",
+            weapon2 = "none",
+            shoe = "double bell shoe"
+        } },
+    mage = { {
+            helmet = "blue wizard belt hat",
+            shirt = "blue wizard robe",
+            pants = "blue wizard pants",
+            weapon = "nightingale wand",
+            weapon2 = "star wand",
+            shoe = "blue magic shoe"
+        }, {
+            helmet = "neon magic helmet",
+            shirt = "neon magic suit",
+            pants = "neon magic legs",
+            weapon = "spherical staff",
+            weapon2 = "none",
+            shoe = "element boot"
+        } },
+    cowboy = { {
+            helmet = "cowboy hat",
+            shirt = "cowboy shirt",
+            pants = "cowboy pants",
+            weapon = "shotgun",
+            weapon2 = "none",
+            shoe = "brown shoe"
+        }, {
+            helmet = "pirate hat",
+            shirt = "pirate vest",
+            pants = "pirate pants",
+            weapon = "skullcrusher gun",
+            weapon2 = "none",
+            shoe = "skull crusher boot"
+        } }
+});
+local u2 = {};
+
+for i, v in { "brown", "fro", "bald", "red curly", "mohawk", "thin black", "slick black", "spiked blond", "blond bowl", "medium brown", "blonde tails", "brown sag", "granny hair", "long black", "black ponytail", "red spiked", "short brown", "comb over", "curly black", "drooping blonde", "brown ponytails", "ratty blonde", "blonde ponytail", "brown emo", "blonde stylin", "light blonde emo" } do
+    u2[v] = i;
+end;
+
+local u3 = Atlas.sheets[u1.SHEET] or {};
+
+function u1.frame(p4: string) -- Line: 107
+    -- upvalues: u3 (copy)
+    return u3[p4];
+end;
+
+local function pivotOf(p5: string) -- Line: 111
+    -- upvalues: u3 (copy)
+    local v6 = u3[p5] or u3[p5 .. "_00"];
+
+    if v6 then
+        return v6[3], v6[4];
+    end;
+
+    return 0, 0;
+end;
+
+local u7 = {};
+
+local function framesWithPrefix(p8: string) -- Line: 121
+    -- upvalues: u7 (copy), u3 (copy)
+    local v9 = u7[p8];
+
+    if v9 then
+        return v9;
+    end;
+
+    local v10 = {};
+
+    for i in u3 do
+        if string.sub(i, 1, #p8) == p8 then
+            table.insert(v10, i);
+        end;
+    end;
+
+    table.sort(v10);
+    u7[p8] = v10;
+
+    return v10;
+end;
+
+local function itemFrames(p11: string, p12: string) -- Line: 138
+    -- upvalues: u3 (copy), framesWithPrefix (copy)
+    if u3[p11] then
+        return { p11 };
+    end;
+
+    local v13 = framesWithPrefix(p12);
+
+    if #v13 > 0 then
+        return v13;
+    end;
+
+    return nil;
+end;
+
+local function offset(p14: string, p15: number?) -- Line: 146
+    -- upvalues: Body (copy)
+    if p15 then
+        return Body.offsets[p14 .. "X"][p15] or 0, Body.offsets[p14 .. "Y"][p15] or 0;
+    end;
+
+    return 0, 0;
+end;
+
+local u16 = {};
+
+for i, v in Body.items do
+    local v17 = {};
+
+    for i2, v2 in v do
+        v17[v2] = i2;
+    end;
+
+    u16[i] = v17;
+end;
+
+function u1.itemName(p18: string, p19: number?) -- Line: 162
+    -- upvalues: Body (copy)
+    local v20 = Body.items[p18];
+
+    if v20 then
+        if p19 then
+            p19 = v20[p19];
+        end;
+    else
+        p19 = v20;
+    end;
+
+    return p19;
+end;
+
+function u1.itemFrame(p21: string, p22: string) -- Line: 167
+    -- upvalues: u16 (copy)
+    local v23 = u16[p21];
+
+    if v23 then
+        v23 = v23[p22];
+    end;
+
+    return v23;
+end;
+
+function u1.fromHero(p24) -- Line: 177
+    -- upvalues: u1 (copy), Body (copy)
+    local v25 = tonumber(p24.skin) or 1;
+    local v26 = u1.itemName("helmet", p24.helmet) or "none";
+    local v27 = tonumber(p24.hair) or 1;
+    local v28 = v26 ~= "none" and not Body.keepsHair[v26] and 3 or v27;
+    local v29 = {
+        gender = (v25 > 4 and v25 ~= 9 or (p24.female == true or v25 == 9 and (tonumber(p24.zombieBase) or 0) > 4)) and "female" or "male"
+    };
+
+    if v25 > 4 then
+        v25 = v25 - 4;
+    end;
+
+    v29.skin = v25;
+    v29.eyes = tonumber(p24.eyes) or 1;
+    v29.hair = v28;
+    v29.beard = tonumber(p24.beard) or 1;
+    v29.helmet = v26;
+    v29.shirt = u1.itemName("shirt", p24.shirt) or "red shirt";
+    v29.pants = u1.itemName("pants", p24.legs) or "blue jeans";
+    v29.shoe = u1.itemName("shoe", p24.shoe) or "brown shoe";
+    v29.weapon = u1.itemName("weapon", p24.weapon) or "none";
+    v29.weapon2 = u1.itemName("weapon", p24.weapon2) or "none";
+    v29.accessory = u1.itemName("accessory", p24.accessory) or "nothing";
+    v29.halo = p24.halo == true and true or nil;
+
+    return v29;
+end;
+
+function u1.fromHeroInfo(p30) -- Line: 206
+    -- upvalues: u1 (copy), GuildFlag (copy)
+    local v31 = p30.look or {};
+    local v32 = p30.worn or {};
+    local v33 = u1.fromHero({
+        skin = v31.skin,
+        eyes = v31.eyes,
+        hair = v31.hair,
+        beard = v31.beard,
+        helmet = v31.helmet or v32.helmet,
+        shirt = v31.shirt or v32.shirt,
+        legs = v31.legs or v32.legs,
+        shoe = v31.shoe or v32.shoe,
+        weapon = v32.weapon,
+        weapon2 = v32.weapon2,
+        accessory = v32.accessory,
+        halo = v31.halo,
+        female = v31.female
+    });
+    v33.flag = GuildFlag.ranked(GuildFlag.read(p30.flag, p30.guild or ""), p30.guildPlace);
+
+    return v33;
+end;
+
+function u1.fromNpc(p34) -- Line: 221
+    -- upvalues: u2 (copy), Body (copy)
+    local v35 = p34.helmet or "none";
+    local v36 = p34.helmetOverHair and (v35 ~= "none" and not Body.keepsHair[v35]) and 3 or (u2[p34.hair or ""] or 1);
+
+    return {
+        gender = "male",
+        beard = 1,
+        shoe = "brown shoe",
+        accessory = "nothing",
+        skin = tonumber(p34.skin) or 2,
+        eyes = tonumber(p34.eyes) or 1,
+        hair = v36,
+        helmet = v35,
+        shirt = p34.shirt or "red shirt",
+        pants = p34.legs or "blue jeans",
+        weapon = p34.weapon1 or "none",
+        weapon2 = p34.weapon2 or "none"
+    };
+end;
+
+function u1.fromDesign(p37: any, p38: string) -- Line: 245
+    -- upvalues: u1 (copy)
+    return {
+        helmet = "none",
+        shirt = "white shirt",
+        pants = "green shorts",
+        shoe = "white shoe",
+        weapon2 = "none",
+        accessory = "nothing",
+        gender = p37.girl and "female" or "male",
+        skin = p37.skin,
+        eyes = p37.eyes,
+        hair = p37.hair,
+        beard = p37.girl and 1 or p37.beard,
+        weapon = u1.CLASS_WEAPON[p38] or "stick"
+    };
+end;
+
+function u1.fromExample(p39: string, p40: number) -- Line: 264
+    -- upvalues: u1 (copy), Body (copy)
+    local v41 = (u1.EXAMPLES[p39] or u1.EXAMPLES.warrior)[p40];
+
+    return {
+        gender = "male",
+        skin = 1,
+        eyes = 1,
+        beard = 1,
+        accessory = "nothing",
+        hair = (v41.helmet == "none" or Body.keepsHair[v41.helmet]) and 1 or 3,
+        helmet = v41.helmet,
+        shirt = v41.shirt,
+        pants = v41.pants,
+        shoe = v41.shoe,
+        weapon = v41.weapon,
+        weapon2 = v41.weapon2
+    };
+end;
+
+local function img(p42: string, p43: table?, p44: number, p45: number, p46: number, p47: number, p48: boolean?) -- Line: 277
+    -- upvalues: u3 (copy)
+    return p43 and (#p43 ~= 0 and u3[p43[1]]) and {
+        part = p42,
+        names = p43,
+        play = p48 == true,
+        x = p44,
+        y = p45,
+        pivotX = p46,
+        pivotY = p47
+    } or nil;
+end;
+
+function u1.layout(u49: table) -- Line: 284
+    -- upvalues: u3 (copy), u1 (copy), Body (copy), framesWithPrefix (copy), table_freeze_ret3 (copy), table_freeze_ret (copy), table_freeze_ret2 (copy)
+    local u50 = {};
+
+    local function add(p51: table?) -- Line: 286
+        -- upvalues: u50 (copy)
+        if p51 then
+            table.insert(u50, p51);
+        end;
+    end;
+
+    local skin = u49.skin;
+    local v52 = u49.shirt .. " hand";
+    local v53 = u3[v52] ~= nil;
+
+    if not v53 then
+        v52 = "bare hand " .. skin;
+    end;
+
+    local v54 = v53 and -0.6 or 0;
+    local v55 = v53 and 37.4 or 38;
+    local v56 = u3["bare arm 1"] or u3["bare arm 1_00"];
+    local u57, u58;
+
+    if v56 then
+        u57 = v56[3];
+        u58 = v56[4];
+    else
+        u58 = 0;
+        u57 = 0;
+    end;
+
+    local v59 = u3["bare leg 1"] or u3["bare leg 1_00"];
+    local u60, u61;
+
+    if v59 then
+        u60 = v59[3];
+        u61 = v59[4];
+    else
+        u60 = 0;
+        u61 = 0;
+    end;
+
+    local v62 = u3["person shadow"];
+
+    if v62 then
+        local v63 = { "person shadow" };
+        local v64 = v63 and (#v63 ~= 0 and u3[v63[1]]) and {
+            part = "shadow",
+            play = false,
+            x = 0,
+            y = 41,
+            names = v63,
+            pivotX = v62[7] / 2,
+            pivotY = v62[8] / 2
+        } or nil;
+
+        if v64 then
+            table.insert(u50, v64);
+        end;
+    end;
+
+    if u49.accessory ~= "nothing" then
+        local v65 = u1.itemFrame("accessory", u49.accessory);
+        local v66, v67;
+
+        if v65 then
+            v66 = Body.offsets.miscX[v65] or 0;
+            v67 = Body.offsets.miscY[v65] or 0;
+        else
+            v67 = 0;
+            v66 = 0;
+        end;
+
+        local accessory = u49.accessory;
+        local v68 = u3[accessory] or u3[accessory .. "_00"];
+        local v69, v70;
+
+        if v68 then
+            v69 = v68[3];
+            v70 = v68[4];
+        else
+            v69 = 0;
+            v70 = 0;
+        end;
+
+        local accessory2 = u49.accessory;
+        local v71 = u49.accessory .. "_";
+        local v72;
+
+        if u3[accessory2] then
+            v72 = { accessory2 };
+        else
+            v72 = framesWithPrefix(v71);
+
+            if #v72 <= 0 then
+                v72 = nil;
+            end;
+        end;
+
+        local v73 = v72 and (#v72 ~= 0 and u3[v72[1]]) and {
+            part = "acc",
+            play = false,
+            names = v72,
+            x = v66,
+            y = v67,
+            pivotX = v69,
+            pivotY = v70
+        } or nil;
+
+        if v73 and table_freeze_ret3[u49.accessory] then
+            v73.fixedFrame = 0;
+        end;
+
+        if v73 then
+            table.insert(u50, v73);
+        end;
+    end;
+
+    if u49.weapon2 ~= "none" then
+        local v74 = u1.itemFrame("weapon", u49.weapon2);
+        local v75, v76;
+
+        if v74 then
+            v75 = Body.offsets.weaponsX[v74] or 0;
+            v76 = Body.offsets.weaponsY[v74] or 0;
+        else
+            v75 = 0;
+            v76 = 0;
+        end;
+
+        local weapon2 = u49.weapon2;
+        local v77 = u3[weapon2] or u3[weapon2 .. "_00"];
+        local v78, v79;
+
+        if v77 then
+            v78 = v77[3];
+            v79 = v77[4];
+        else
+            v78 = 0;
+            v79 = 0;
+        end;
+
+        local weapon22 = u49.weapon2;
+        local weapon23 = u49.weapon2;
+        local v80;
+
+        if u3[weapon22] then
+            v80 = { weapon22 };
+        else
+            v80 = framesWithPrefix(weapon23);
+
+            if #v80 <= 0 then
+                v80 = nil;
+            end;
+        end;
+
+        local v81;
+
+        if v80 == nil then
+            v81 = false;
+        else
+            v81 = v80[1] ~= u49.weapon2;
+        end;
+
+        local v82 = v80 and (#v80 ~= 0 and u3[v80[1]]) and {
+            part = "weapon2",
+            names = v80,
+            play = v81 == true,
+            x = v75,
+            y = v76,
+            pivotX = v78,
+            pivotY = v79
+        } or nil;
+
+        if v82 then
+            table.insert(u50, v82);
+        end;
+    end;
+
+    local v83 = { v52 };
+    local v84 = v83 and (#v83 ~= 0 and u3[v83[1]]) and {
+        part = "weapon2",
+        play = false,
+        pivotX = 0,
+        pivotY = 0,
+        names = v83,
+        x = v54,
+        y = v55
+    } or nil;
+
+    if v84 then
+        table.insert(u50, v84);
+    end;
+
+    local v85 = u1.itemFrame("shirt", u49.shirt);
+    local u86, u87;
+
+    if v85 then
+        u86 = Body.offsets.armX[v85] or 0;
+        u87 = Body.offsets.armY[v85] or 0;
+    else
+        u87 = 0;
+        u86 = 0;
+    end;
+
+    local v88 = u49.shirt .. " arm";
+    local v89 = u3[v88] or u3[v88 .. "_00"];
+    local u90, u91;
+
+    if v89 then
+        u90 = v89[3];
+        u91 = v89[4];
+    else
+        u90 = 0;
+        u91 = 0;
+    end;
+
+    local function arm(p92: string) -- Line: 331
+        -- upvalues: table_freeze_ret (ref), u49 (copy), skin (copy), u57 (copy), u58 (copy), u3 (ref), u50 (copy), u86 (copy), u87 (copy), u90 (copy), u91 (copy)
+        if table_freeze_ret[u49.shirt] then
+            local v93 = { "bare arm " .. skin };
+            local v94 = v93 and (#v93 ~= 0 and u3[v93[1]]) and {
+                play = false,
+                x = 0,
+                y = 0,
+                part = p92,
+                names = v93,
+                pivotX = u57,
+                pivotY = u58
+            } or nil;
+
+            if v94 then
+                table.insert(u50, v94);
+            end;
+        end;
+
+        local v95 = { u49.shirt .. " arm" };
+        local v96 = v95 and (#v95 ~= 0 and u3[v95[1]]) and {
+            play = false,
+            part = p92,
+            names = v95,
+            x = u86,
+            y = u87,
+            pivotX = u90,
+            pivotY = u91
+        } or nil;
+
+        if v96 then
+            table.insert(u50, v96);
+        end;
+    end;
+
+    local v97 = u1.itemFrame("shoe", u49.shoe);
+    local u98, u99;
+
+    if v97 then
+        u98 = Body.offsets.shoesX[v97] or 0;
+        u99 = Body.offsets.shoesY[v97] or 0;
+    else
+        u98 = 0;
+        u99 = 0;
+    end;
+
+    local shoe = u49.shoe;
+    local v100 = u3[shoe] or u3[shoe .. "_00"];
+    local u101, u102;
+
+    if v100 then
+        u101 = v100[3];
+        u102 = v100[4];
+    else
+        u102 = 0;
+        u101 = 0;
+    end;
+
+    local v103 = u1.itemFrame("pants", u49.pants);
+    local u104, u105;
+
+    if v103 then
+        u104 = Body.offsets.legX[v103] or 0;
+        u105 = Body.offsets.legY[v103] or 0;
+    else
+        u104 = 0;
+        u105 = 0;
+    end;
+
+    local pants = u49.pants;
+    local v106 = u3[pants] or u3[pants .. "_00"];
+    local u107, u108;
+
+    if v106 then
+        u107 = v106[3];
+        u108 = v106[4];
+    else
+        u107 = 0;
+        u108 = 0;
+    end;
+
+    local function leg(p109: string) -- Line: 342
+        -- upvalues: u49 (copy), u98 (copy), u99 (copy), u101 (copy), u102 (copy), u3 (ref), u50 (copy), table_freeze_ret2 (ref), skin (copy), u60 (copy), u61 (copy), u104 (copy), u105 (copy), u107 (copy), u108 (copy)
+        local v110 = { u49.shoe };
+        local v111 = v110 and (#v110 ~= 0 and u3[v110[1]]) and {
+            play = false,
+            part = p109,
+            names = v110,
+            x = u98,
+            y = u99,
+            pivotX = u101,
+            pivotY = u102
+        } or nil;
+
+        if v111 then
+            table.insert(u50, v111);
+        end;
+
+        if table_freeze_ret2[u49.pants] then
+            local v112 = { "bare leg " .. skin };
+            local v113 = v112 and (#v112 ~= 0 and u3[v112[1]]) and {
+                play = false,
+                x = 0,
+                y = 0,
+                part = p109,
+                names = v112,
+                pivotX = u60,
+                pivotY = u61
+            } or nil;
+
+            if v113 then
+                table.insert(u50, v113);
+            end;
+        end;
+
+        local v114 = { u49.pants };
+        local v115 = v114 and (#v114 ~= 0 and u3[v114[1]]) and {
+            play = false,
+            part = p109,
+            names = v114,
+            x = u104,
+            y = u105,
+            pivotX = u107,
+            pivotY = u108
+        } or nil;
+
+        if v115 then
+            table.insert(u50, v115);
+        end;
+    end;
+
+    arm("rightArm");
+    leg("rightLeg");
+    leg("leftLeg");
+    local v116, v117;
+
+    if v85 then
+        v116 = Body.offsets.shirtX[v85] or 0;
+        v117 = Body.offsets.shirtY[v85] or 0;
+    else
+        v116 = 0;
+        v117 = 0;
+    end;
+
+    local shirt = u49.shirt;
+    local v118 = u3[shirt] or u3[shirt .. "_00"];
+    local v119, v120;
+
+    if v118 then
+        v119 = v118[3];
+        v120 = v118[4];
+    else
+        v119 = 0;
+        v120 = 0;
+    end;
+
+    local v121 = { u49.shirt };
+    local v122 = v121 and (#v121 ~= 0 and u3[v121[1]]) and {
+        part = "body",
+        play = false,
+        names = v121,
+        x = v116,
+        y = v117,
+        pivotX = v119,
+        pivotY = v120
+    } or nil;
+
+    if v122 then
+        table.insert(u50, v122);
+    end;
+
+    local v123 = { skin == 5 and "zombie head" or u49.gender .. " head " .. skin };
+    local v124 = v123 and (#v123 ~= 0 and u3[v123[1]]) and {
+        part = "head",
+        play = false,
+        x = -14,
+        y = -13,
+        pivotX = 0,
+        pivotY = 0,
+        names = v123
+    } or nil;
+
+    if v124 then
+        table.insert(u50, v124);
+    end;
+
+    if u49.beard > 1 then
+        local v125 = "beard " .. u49.beard;
+        local v126 = u3[v125] or u3[v125 .. "_00"];
+        local v127, v128;
+
+        if v126 then
+            v127 = v126[3];
+            v128 = v126[4];
+        else
+            v128 = 0;
+            v127 = 0;
+        end;
+
+        local v129 = { "beard " .. u49.beard };
+        local v130 = v129 and (#v129 ~= 0 and u3[v129[1]]) and {
+            part = "head",
+            play = false,
+            x = 6,
+            y = 8,
+            names = v129,
+            pivotX = v127,
+            pivotY = v128
+        } or nil;
+
+        if v130 then
+            table.insert(u50, v130);
+        end;
+    end;
+
+    if skin ~= 5 then
+        local v131 = { "eyes " .. u49.eyes };
+        local v132 = v131 and (#v131 ~= 0 and u3[v131[1]]) and {
+            part = "head",
+            play = false,
+            x = -3,
+            y = -5,
+            pivotX = 0,
+            pivotY = 0,
+            names = v131
+        } or nil;
+
+        if v132 then
+            table.insert(u50, v132);
+        end;
+    end;
+
+    if u49.hair ~= 3 then
+        local v133 = { "hair " .. u49.hair };
+        local v134 = v133 and (#v133 ~= 0 and u3[v133[1]]) and {
+            part = "head",
+            play = false,
+            x = -34,
+            y = -45,
+            pivotX = 0,
+            pivotY = 0,
+            names = v133
+        } or nil;
+
+        if v134 then
+            table.insert(u50, v134);
+        end;
+    end;
+
+    if u49.helmet ~= "none" then
+        local v135 = u1.itemFrame("helmet", u49.helmet);
+        local v136, v137;
+
+        if v135 then
+            v136 = Body.offsets.helmetsX[v135] or 0;
+            v137 = Body.offsets.helmetsY[v135] or 0;
+        else
+            v136 = 0;
+            v137 = 0;
+        end;
+
+        local helmet = u49.helmet;
+        local v138 = u3[helmet] or u3[helmet .. "_00"];
+        local v139, v140;
+
+        if v138 then
+            v139 = v138[3];
+            v140 = v138[4];
+        else
+            v139 = 0;
+            v140 = 0;
+        end;
+
+        local v141 = { u49.helmet };
+        local v142 = v141 and (#v141 ~= 0 and u3[v141[1]]) and {
+            part = "head",
+            play = false,
+            names = v141,
+            x = v136,
+            y = v137,
+            pivotX = v139,
+            pivotY = v140
+        } or nil;
+
+        if v142 then
+            table.insert(u50, v142);
+        end;
+    end;
+
+    if u49.halo then
+        local v143 = { "halo" };
+        local v144 = v143 and (#v143 ~= 0 and u3[v143[1]]) and {
+            part = "head",
+            play = false,
+            x = -20,
+            y = -35,
+            pivotX = 0,
+            pivotY = 0,
+            names = v143
+        } or nil;
+
+        if v144 then
+            table.insert(u50, v144);
+        end;
+    end;
+
+    arm("leftArm");
+    local weapon = u49.weapon;
+
+    if weapon == "none" then
+        local v145 = u3.stick or u3.stick_00;
+        local v146, v147;
+
+        if v145 then
+            v146 = v145[3];
+            v147 = v145[4];
+        else
+            v147 = 0;
+            v146 = 0;
+        end;
+
+        local v148 = { "stick" };
+        local v149 = v148 and (#v148 ~= 0 and u3[v148[1]]) and {
+            part = "weapon1",
+            play = false,
+            names = v148,
+            x = Body.offsets.weaponsX[1] or 0,
+            y = Body.offsets.weaponsY[1] or 0,
+            pivotX = v146,
+            pivotY = v147
+        } or nil;
+
+        if v149 then
+            table.insert(u50, v149);
+        end;
+    else
+        local v150 = u1.itemFrame("weapon", weapon);
+        local v151, v152;
+
+        if v150 then
+            v151 = Body.offsets.weaponsX[v150] or 0;
+            v152 = Body.offsets.weaponsY[v150] or 0;
+        else
+            v151 = 0;
+            v152 = 0;
+        end;
+
+        local v153 = u3[weapon] or u3[weapon .. "_00"];
+        local v154, v155;
+
+        if v153 then
+            v154 = v153[3];
+            v155 = v153[4];
+        else
+            v154 = 0;
+            v155 = 0;
+        end;
+
+        local v156 = weapon .. "_";
+        local v157;
+
+        if u3[weapon] then
+            v157 = { weapon };
+        else
+            v157 = framesWithPrefix(v156);
+
+            if #v157 <= 0 then
+                v157 = nil;
+            end;
+        end;
+
+        local v158;
+
+        if v157 == nil then
+            v158 = false;
+        else
+            v158 = v157[1] ~= weapon;
+        end;
+
+        local v159 = v157 and (#v157 ~= 0 and u3[v157[1]]) and {
+            part = "weapon1",
+            names = v157,
+            play = v158 == true,
+            x = v151,
+            y = v152,
+            pivotX = v154,
+            pivotY = v155
+        } or nil;
+
+        if v159 then
+            table.insert(u50, v159);
+        end;
+    end;
+
+    if not Body.shields[weapon] then
+        local v160 = { v52 };
+        local v161 = v160 and (#v160 ~= 0 and u3[v160[1]]) and {
+            part = "weapon1",
+            play = false,
+            pivotX = 0,
+            pivotY = 0,
+            names = v160,
+            x = v54,
+            y = v55
+        } or nil;
+
+        if v161 then
+            table.insert(u50, v161);
+        end;
+    end;
+
+    return u50;
+end;
+
+function u1.matrix(p162: string, p163: number) -- Line: 405
+    -- upvalues: Body (copy), u1 (copy)
+    local v164 = Body.tracks[p162];
+    local math_floor_ret = math.floor(p163);
+    local v165 = math.clamp(math_floor_ret, 0, u1.FRAMES - 1) * 6;
+
+    return v164[v165 + 1], v164[v165 + 2], v164[v165 + 3], v164[v165 + 4], v164[v165 + 5], v164[v165 + 6];
+end;
+
+function u1.place(p166: number, p167: number, p168: number, p169: number, p170: number, p171: number, p172: number, p173: number, p174: number, p175: number, p176: number, p177: number, p178: number?) -- Line: 420
+    local math_rad_ret = math.rad(p178 or 0);
+    local math_cos_ret = math.cos(math_rad_ret);
+    local math_sin_ret = math.sin(math_rad_ret);
+    local v179 = p166 * p167 * math_cos_ret;
+    local v180 = p166 * p167 * math_sin_ret;
+    local v181 = -p167 * math_sin_ret;
+    local v182 = p167 * math_cos_ret;
+    local v183 = v179 * p168 + v181 * p169;
+    local v184 = v180 * p168 + v182 * p169;
+    local v185 = v179 * p170 + v181 * p171;
+    local v186 = v180 * p170 + v182 * p171;
+    local math_sqrt_ret = math.sqrt(v183 * v183 + v184 * v184);
+    local math_atan2_ret = math.atan2(v184, v183);
+    local v187 = math_sqrt_ret <= 0 and 0 or (v183 * v186 - v184 * v185) / math_sqrt_ret;
+    local v188;
+
+    if v187 < 0 then
+        math_atan2_ret = math_atan2_ret + 3.141592653589793;
+        v187 = -v187;
+        v188 = true;
+    else
+        v188 = false;
+    end;
+
+    return {
+        cx = v183 * p176 / 2 + v185 * p177 / 2 + (v183 * p174 + v185 * p175 + (v179 * p172 + v181 * p173)),
+        cy = v184 * p176 / 2 + v186 * p177 / 2 + (v184 * p174 + v186 * p175 + (v180 * p172 + v182 * p173)),
+        w = p176 * math_sqrt_ret,
+        h = p177 * v187,
+        rotation = math.deg(math_atan2_ret),
+        flip = v188
+    };
+end;
+
+local u189 = {};
+
+function u1.weaponWidth(p190: string, p191: number) -- Line: 448
+    -- upvalues: u189 (copy), u1 (copy), u3 (copy)
+    local v192 = p190 .. "@" .. p191;
+    local v193 = u189[v192];
+
+    if v193 then
+        return v193;
+    end;
+
+    local v194, _, v195, _, v196 = u1.matrix("weapon1", p191);
+    local v197 = (1 / 0);
+    local v198 = (-1 / 0);
+
+    for _, v in u1.layout({
+        gender = "male",
+        skin = 1,
+        eyes = 1,
+        hair = 3,
+        beard = 1,
+        helmet = "none",
+        shirt = "red shirt",
+        pants = "blue jeans",
+        shoe = "brown shoe",
+        weapon2 = "none",
+        accessory = "nothing",
+        weapon = p190
+    }) do
+        local v199;
+
+        if v.part == "weapon1" then
+            v199 = u3[v.names[1]];
+        else
+            v199 = false;
+        end;
+
+        if v199 then
+            local v200 = v.x - v.pivotX;
+            local v201 = v.y - v.pivotY;
+
+            for _, v2 in {
+                { v200, v201 },
+                { v200 + v199[7], v201 },
+                { v200, v201 + v199[8] },
+                { v200 + v199[7], v201 + v199[8] }
+            } do
+                local v202 = v194 * v2[1] + v195 * v2[2] + v196;
+                v197 = math.min(v197, v202);
+                v198 = math.max(v198, v202);
+            end;
+        end;
+    end;
+
+    local v203 = v197 >= v198 and 0 or v198 - v197;
+    u189[v192] = v203;
+
+    return v203;
+end;
+
+local u204 = {};
+
+function u1.weaponRect(p205: string, p206: string, p207: number) -- Line: 481
+    -- upvalues: u204 (copy), u1 (copy), u3 (copy)
+    local v208 = p205 .. ":" .. p206 .. "@" .. p207;
+    local v209 = u204[v208];
+
+    if not v209 then
+        local v210 = {
+            gender = "male",
+            skin = 1,
+            eyes = 1,
+            hair = 3,
+            beard = 1,
+            helmet = "none",
+            shirt = "red shirt",
+            pants = "blue jeans",
+            shoe = "brown shoe",
+            accessory = "nothing",
+            weapon = p205 ~= "weapon1" and "none" or p206,
+            weapon2 = p205 ~= "weapon2" and "none" or p206
+        };
+        local v211, v212, v213, v214, v215, v216 = u1.matrix(p205, p207);
+        local v217 = (1 / 0);
+        local v218 = (-1 / 0);
+        local v219 = (1 / 0);
+        local v220 = (-1 / 0);
+
+        for _, v in u1.layout(v210) do
+            local v221;
+
+            if v.part == p205 then
+                v221 = u3[v.names[1]];
+            else
+                v221 = false;
+            end;
+
+            if v221 then
+                local v222 = v.x - v.pivotX;
+                local v223 = v.y - v.pivotY;
+
+                for _, v2 in {
+                    { v222, v223 },
+                    { v222 + v221[7], v223 },
+                    { v222, v223 + v221[8] },
+                    { v222 + v221[7], v223 + v221[8] }
+                } do
+                    local v224 = v211 * v2[1] + v213 * v2[2] + v215;
+                    local v225 = v212 * v2[1] + v214 * v2[2] + v216;
+                    v217 = math.min(v217, v224);
+                    v218 = math.max(v218, v224);
+                    v219 = math.min(v219, v225);
+                    v220 = math.max(v220, v225);
+                end;
+            end;
+        end;
+
+        v209 = v217 < v218 and {
+            v217,
+            v219,
+            v218 - v217,
+            v220 - v219
+        } or { 0, 0, 0, 0 };
+        u204[v208] = v209;
+    end;
+
+    return v209[1], v209[2], v209[3], v209[4];
+end;
+
+local u226 = {};
+
+function u1.extentX(p227: table, p228: number) -- Line: 515
+    -- upvalues: u1 (copy), u3 (copy)
+    local v229 = (1 / 0);
+    local v230 = (-1 / 0);
+
+    for _, v in u1.layout(p227) do
+        local v231 = u3[v.names[1]];
+
+        if v231 then
+            local v232, v233, v234;
+
+            if v.part == "shadow" then
+                v232 = 1;
+                v233 = 0;
+                v234 = 0;
+            else
+                local v235, v236;
+                v232, v235, v233, v236, v234 = u1.matrix(v.part, v.fixedFrame or p228);
+            end;
+
+            local v237 = v.x - v.pivotX;
+            local v238 = v.y - v.pivotY;
+
+            for _, v2 in {
+                { v237, v238 },
+                { v237 + v231[7], v238 },
+                { v237, v238 + v231[8] },
+                { v237 + v231[7], v238 + v231[8] }
+            } do
+                local v239 = v232 * v2[1] + v233 * v2[2] + v234;
+                v229 = math.min(v229, v239);
+                v230 = math.max(v230, v239);
+            end;
+        end;
+    end;
+
+    if v230 < v229 then
+        return 0, 0;
+    end;
+
+    return v229, v230;
+end;
+
+function u1.castEdge(p240: number) -- Line: 541
+    -- upvalues: u226 (copy), u1 (copy)
+    local v241 = u226[p240];
+
+    if v241 then
+        return v241;
+    end;
+
+    local _, v242 = u1.extentX({
+        gender = "male",
+        skin = 1,
+        eyes = 1,
+        hair = 3,
+        beard = 1,
+        helmet = "none",
+        shirt = "red shirt",
+        pants = "blue jeans",
+        shoe = "brown shoe",
+        weapon = "fishing pole",
+        weapon2 = "none",
+        accessory = "nothing"
+    }, p240);
+    u226[p240] = v242;
+
+    return v242;
+end;
+
+function u1.pieces(p243: table, p244: string) -- Line: 557
+    -- upvalues: u3 (copy)
+    local v245 = u3[p244];
+    local v246 = {};
+
+    if not v245 then
+        return v246;
+    end;
+
+    for i = 9, #v245, 7 do
+        table.insert(v246, {
+            p243.x - p243.pivotX - v245[5] + v245[i + 5],
+            p243.y - p243.pivotY - v245[6] + v245[i + 6],
+            v245[i + 3],
+            v245[i + 4],
+            v245[i],
+            v245[i + 1],
+            v245[i + 2]
+        });
+        local _ = i;
+    end;
+
+    return v246;
+end;
+
+return table.freeze(u1);

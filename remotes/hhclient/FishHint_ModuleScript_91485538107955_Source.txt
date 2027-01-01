@@ -1,0 +1,144 @@
+-- Decompiled with Potassium's decompiler.
+
+local HHShared = game:GetService("ReplicatedStorage"):WaitForChild("HHShared");
+local Gathering = require(HHShared:WaitForChild("Gathering"));
+local BodyParts = require(HHShared:WaitForChild("BodyParts"));
+local Controls = require(script.Parent.Controls);
+local u1 = {
+    POLE = "fishing pole",
+    TOOL = 1024,
+    SWING = 45,
+    AGAIN = 150,
+    LOOK = 1000,
+    LEVELS = { 15, 100, 250, 450, -120, -300 },
+    WORDS = {
+        hold = "hold %s to fish",
+        near = "stand at the edge and face the water to fish",
+        none = "there is no water here to fish in",
+        cast = "keep holding%s. %s stops the hook, let go when a fish bites"
+    }
+};
+
+function u1.reason(u2: any, p3: number, u4: number, p5: number, p6: boolean) -- Line: 24
+    -- upvalues: BodyParts (copy), Gathering (copy), u1 (copy)
+    local function wet(p7: number) -- Line: 26
+        -- upvalues: Gathering (ref), u2 (copy), u4 (copy)
+        return Gathering.checkSpot(u2, p7, u4 + 15) or Gathering.checkSpot(u2, p7, u4 + 100);
+    end;
+
+    local v8 = p3 + p5 * (BodyParts.castEdge(79) - 5);
+
+    if Gathering.checkSpot(u2, v8, u4 + 15) or Gathering.checkSpot(u2, v8, u4 + 100) then
+        return not p6 and "hold" or nil;
+    end;
+
+    for i = 0, u1.LOOK, 40 do
+        local v9 = i;
+
+        for _, v in u1.LEVELS do
+            if Gathering.checkSpot(u2, p3 + v9, u4 + v) or Gathering.checkSpot(u2, p3 - v9, u4 + v) then
+                return "near";
+            end;
+        end;
+    end;
+
+    return "none";
+end;
+
+u1.CASTS = 2;
+u1.BEGINNER = 2;
+
+function u1.words(p10: string) -- Line: 45
+    -- upvalues: Controls (copy), u1 (copy)
+    local v11 = game:GetService("UserInputService").PreferredInput == Enum.PreferredInput.Touch;
+    local v12 = v11 and "the chop/fish button" or Controls.pressFor("tool");
+
+    if p10 == "cast" then
+        return string.format(u1.WORDS.cast, v11 and "" or " " .. v12, v11 and "The attack button" or Controls.pressFor("attack"));
+    end;
+
+    return string.format(u1.WORDS[p10], v12);
+end;
+
+local u13 = nil;
+local u14 = false;
+local u15 = 0;
+local u16 = 0;
+local u17 = false;
+local u18 = 0;
+
+function u1.step(p19: any, p20: number, p21: any, p22: number?) -- Line: 62
+    -- upvalues: u1 (copy), u16 (ref), u15 (ref), u17 (ref), u13 (ref), u18 (ref), u14 (ref)
+    local v23 = bit32.band(p20, u1.TOOL) ~= 0;
+    local v24;
+
+    if v23 then
+        v24 = u16 == 0;
+    else
+        v24 = v23;
+    end;
+
+    u16 = v23 and 1 or 0;
+    u15 = math.max(0, u15 - 1);
+    local v25;
+
+    if p19.fishing == nil then
+        v25 = false;
+    else
+        v25 = not p19.dead;
+    end;
+
+    local v26;
+
+    if v25 then
+        v26 = not u17;
+    else
+        v26 = v25;
+    end;
+
+    u17 = v25;
+
+    if p19.dead or (v25 or p19.weapon.name ~= u1.POLE) then
+        u13 = nil;
+
+        if not (v26 and (u18 < u1.CASTS and (p22 or 1) <= u1.BEGINNER)) then
+            return nil;
+        end;
+
+        u18 = u18 + 1;
+
+        return "cast";
+    end;
+
+    if v24 and (not u13 and p19.go.onGround) then
+        u13 = 0;
+        u14 = true;
+    end;
+
+    if not u13 then
+        return nil;
+    end;
+
+    u13 = u13 + 1;
+    u14 = u14 and v23;
+
+    if u13 < u1.SWING then
+        return nil;
+    end;
+
+    u13 = nil;
+
+    if u15 > 0 or not p19.go.onGround then
+        return nil;
+    end;
+
+    local v27 = u1.reason(p21, p19.go.x, p19.go.y, p19.moveDir > 0 and 1 or -1, u14);
+
+    if v27 then
+        u15 = u1.AGAIN;
+    end;
+
+    return v27;
+end;
+
+return u1;

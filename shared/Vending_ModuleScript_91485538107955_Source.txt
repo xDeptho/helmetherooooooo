@@ -1,0 +1,92 @@
+-- Decompiled with Potassium's decompiler.
+
+local u1 = {
+    AREA = 56,
+    ITEM = "item vendor",
+    KEY = "itemvendor",
+    DAYS = 14,
+    SLOTS = 8,
+    STEP = 128,
+    REACH = 190,
+    TOUCH = 130,
+    FEET = 48,
+    FLOORS = table.freeze({ { 2440, 2830, 1510 }, { 3610, 5740, 1510 }, { 3930, 5470, 1180 }, { 2790, 3970, 686 }, { 810, 1870, 1346 }, { 1290, 1980, 1016 }, { 1590, 2360, 520 }, { 400, 1590, 1840 } }),
+    PITCHES = {}
+};
+
+for _, v in u1.FLOORS do
+    local v2 = (v[2] - v[1]) // u1.STEP;
+    local v3 = v[2] - v[1] - v2 * u1.STEP;
+    local v4 = v;
+
+    for i = 0, v2 do
+        table.insert(u1.PITCHES, {
+            x = v4[1] + v3 // 2 + i * u1.STEP,
+            y = v4[3]
+        });
+        local _ = i;
+    end;
+end;
+
+function u1.nearest(p5: number, p6: number, p7: table, p8: number?) -- Line: 34
+    -- upvalues: u1 (copy)
+    local v9 = nil;
+    local v10 = nil;
+
+    for i, v in u1.PITCHES do
+        if not p7[i] then
+            local v11 = v.x - p5;
+            local v12 = (v.y - p6) * 2;
+            local math_sqrt_ret = math.sqrt(v11 * v11 + v12 * v12);
+
+            if not (p8 and math_sqrt_ret > p8 or v9 and math_sqrt_ret >= v9) then
+                v10 = i;
+                v9 = math_sqrt_ret;
+            end;
+        end;
+    end;
+
+    return v10;
+end;
+
+function u1.pitch(p13) -- Line: 48
+    -- upvalues: u1 (copy)
+    if type(p13) == "number" then
+        return u1.PITCHES[p13];
+    end;
+
+    return nil;
+end;
+
+function u1.touches(p14: any, p15: number, p16: number) -- Line: 53
+    -- upvalues: u1 (copy)
+    local v17 = u1.pitch(p14);
+    local v18;
+
+    if v17 == nil or math.abs(v17.x - p15) > u1.TOUCH then
+        v18 = false;
+    else
+        v18 = math.abs(v17.y - p16) <= 90;
+    end;
+
+    return v18;
+end;
+
+function u1.span(p19: number) -- Line: 59
+    local math_ceil_ret = math.ceil(p19 / 60);
+    local v20 = "minute";
+
+    if p19 >= 172800 then
+        math_ceil_ret = math.round(p19 / 86400);
+        v20 = "day";
+    elseif p19 >= 7200 then
+        math_ceil_ret = math.round(p19 / 3600);
+        v20 = "hour";
+    end;
+
+    local math_max_ret = math.max(1, math_ceil_ret);
+
+    return math_max_ret .. " " .. v20 .. (math_max_ret == 1 and "" or "s");
+end;
+
+return u1;

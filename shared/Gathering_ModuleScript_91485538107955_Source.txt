@@ -1,0 +1,1330 @@
+-- Decompiled with Potassium's decompiler.
+
+local u1 = {
+    TILE = 165,
+    REACH_X = 1500,
+    REACH_Y = 900,
+    CATCH_EVERY_MS = 1000,
+    TREE_HEALTH = 5000,
+    REGROW_SECONDS = 120,
+    FISH_RESPAWN_SECONDS = 60,
+    SHINY_ODDS = 300,
+    SLOT_MS = 600000,
+    CHOP_XP = 4,
+    GATHER_ENERGY = 0.005,
+    BITE_CHANCE = 0.007,
+    CAST_FRAMES = table.freeze({
+        [79] = true,
+        [406] = true
+    }),
+    SINK = 2,
+    RADIUS = 50,
+    RADIUS_EXTENDED = 80,
+    SCARE_DISTANCE = 60,
+    SCARE_FRAMES = 60,
+    BAIT_NEAR = 20,
+    EVERYWHERE = table.freeze({ "sliver", "clipper", "pootnick" }),
+    BY_THEME = table.freeze({
+        [1] = { "furry feen", "hairloom", "hertle", "lion fish", "mud fish", "greenspot" },
+        [2] = { "swerm", "shroomer", "mufungi", "mushroom coy", "shroom serpent" },
+        [3] = { "swerm", "shroomer", "mufungi", "mushroom coy", "shroom serpent" },
+        [4] = { "furry feen", "hertle", "hairloom" },
+        [5] = { "spud", "flipper", "coconut fish", "puffer" },
+        [7] = { "plant fungus", "plant bacteria", "mud fish", "glopper", "root fish", "stagnant scum", "omate" },
+        [8] = { "hairloom", "hertle", "lion fish", "root fish", "mud fish", "glopper", "omate" },
+        [9] = { "snow fish", "ice fish" },
+        [10] = { "metal guppy", "iron minnow", "peep fish", "sharktooth", "glowshine", "subordinate" },
+        [11] = { "dark tadpole", "evil pupe", "dark toad", "dark reaper", "beholder guppy", "krimper" },
+        [12] = { "furry feen", "greenspot", "coconut fish", "plant bacteria" },
+        [13] = { "spud", "flipper", "puffer", "coconut fish", "lion fish", "greenspot", "sharktooth", "glowshine" },
+        [14] = { "pumpkin shell fish", "pumphin", "dark toad" },
+        [15] = { "dark toad", "mud fish", "glopper" },
+        [16] = { "mud fish", "glopper", "omate", "plant bacteria", "root fish" },
+        [17] = { "lava spud", "lava reef fish", "flame coy" },
+        [21] = { "plant bacteria", "stagnant scum", "evil pupe", "dark tadpole" },
+        [29] = { "furry feen", "glowshine" }
+    })
+};
+
+local function set(p2: table) -- Line: 58
+    local v3 = {};
+
+    for _, v in p2 do
+        v3[v] = true;
+    end;
+
+    return table.freeze(v3);
+end;
+
+local v4 = {};
+
+for _, v in { 0, 25, 38, 40, 72, 75, 77, 36, 44, 19, 78, 73, 14, 18, 16, 20, 48, 64, 50, 52 } do
+    v4[v] = true;
+end;
+
+u1.MOSTLY_SOLID = table.freeze(v4);
+local v5 = {};
+
+for _, v in { 62, 42 } do
+    v5[v] = true;
+end;
+
+u1.HIDES_WATER = table.freeze(v5);
+local v6 = {};
+
+for _, v in { 25, 27, 29 } do
+    v6[v] = true;
+end;
+
+u1.SURFACE = table.freeze(v6);
+u1.EXCLAIM = table.freeze({
+    bite = { "!", 68 },
+    caught = { "caught fish!", 24 },
+    away = { "fish got away...", 18 },
+    full = { "inventory full", 18 }
+});
+
+function u1.trunc(p7: number) -- Line: 80
+    if p7 >= 0 then
+        return math.floor(p7);
+    end;
+
+    return math.ceil(p7);
+end;
+
+function u1.roll(p8: number, p9: number, p10: function) -- Line: 86
+    local v11 = p10() * (p9 - p8 + 1);
+    local v12;
+
+    if v11 >= 0 then
+        v12 = math.floor(v11);
+    else
+        v12 = math.ceil(v11);
+    end;
+
+    return p8 + v12;
+end;
+
+local function _(p13: number) -- Line: 93
+    return p13 % 4294967296;
+end;
+
+function u1.multiply(p14: number, p15: number) -- Line: 98
+    local v16 = p14 % 4294967296;
+    local v17 = p15 % 4294967296;
+
+    return (v16 % 65536 * v17 + math.floor(v16 / 65536) * v17 % 65536 * 65536) % 4294967296;
+end;
+
+local multiply = u1.multiply;
+
+function u1.scramble(p18: number) -- Line: 107
+    -- upvalues: multiply (copy)
+    local v19 = p18 % 4294967296;
+    local math_floor_ret = math.floor(v19 / 65536);
+    local v20 = multiply(bit32.bxor(v19, math_floor_ret), 2146121005);
+    local math_floor_ret2 = math.floor(v20 / 32768);
+    local v21 = multiply(bit32.bxor(v20, math_floor_ret2), 2221713035);
+    local math_floor_ret3 = math.floor(v21 / 65536);
+
+    return bit32.bxor(v21, math_floor_ret3);
+end;
+
+local scramble = u1.scramble;
+
+function u1.fraction(p22: number, p23: number, p24: number, p25: number) -- Line: 119
+    -- upvalues: scramble (copy), multiply (copy)
+    local v26 = scramble((bit32.bxor(p22 % 4294967296, multiply((p23 + 1) % 4294967296, 2246822507))));
+    local v27 = scramble((bit32.bxor(v26, p24 % 4294967296 % 4294967296)));
+
+    return scramble((bit32.bxor(v27, multiply(p25 % 4294967296, 3266489909)))) / 4294967296;
+end;
+
+function u1.slotNow(p28: number) -- Line: 127
+    -- upvalues: u1 (copy)
+    return math.floor(p28 / u1.SLOT_MS);
+end;
+
+function u1.fishKind(p29: table, p30: string?) -- Line: 140
+    local v31;
+
+    if p30 then
+        v31 = p29[p30];
+    else
+        v31 = p30;
+    end;
+
+    if not v31 then
+        return nil;
+    end;
+
+    local v32 = tonumber(v31.time) or 0;
+    local v33;
+
+    if v32 >= 0 then
+        v33 = math.floor(v32);
+    else
+        v33 = math.ceil(v32);
+    end;
+
+    local v34 = tonumber(v31.rarity) or 0;
+    local v35;
+
+    if v34 >= 0 then
+        v35 = math.floor(v34);
+    else
+        v35 = math.ceil(v34);
+    end;
+
+    local math_ceil_ret = math.ceil((150 - v35) * (500 - v33) / 35);
+    local v36 = {
+        name = p30,
+        time = v33,
+        rarity = v35
+    };
+    local v37 = tonumber(v31.power) or 0;
+    local v38;
+
+    if v37 >= 0 then
+        v38 = math.floor(v37);
+    else
+        v38 = math.ceil(v37);
+    end;
+
+    v36.power = v38;
+    local v39 = tonumber(v31.range) or 0;
+    local v40;
+
+    if v39 >= 0 then
+        v40 = math.floor(v39);
+    else
+        v40 = math.ceil(v39);
+    end;
+
+    v36.range = v40;
+    local v41 = tonumber(v31.artillery) or 0;
+    local v42;
+
+    if v41 >= 0 then
+        v42 = math.floor(v41);
+    else
+        v42 = math.ceil(v41);
+    end;
+
+    v36.artillery = v42;
+    local v43 = tonumber(v31.magic) or 0;
+    local v44;
+
+    if v43 >= 0 then
+        v44 = math.floor(v43);
+    else
+        v44 = math.ceil(v43);
+    end;
+
+    v36.magic = v44;
+    local v45 = tonumber(v31.defense) or 0;
+    local v46;
+
+    if v45 >= 0 then
+        v46 = math.floor(v45);
+    else
+        v46 = math.ceil(v45);
+    end;
+
+    v36.defense = v46;
+    local v47 = tonumber(v31.health) or 0;
+    local v48;
+
+    if v47 >= 0 then
+        v48 = math.floor(v47);
+    else
+        v48 = math.ceil(v47);
+    end;
+
+    v36.health = v48;
+    local v49 = tonumber(v31.MP) or 0;
+    local v50;
+
+    if v49 >= 0 then
+        v50 = math.floor(v49);
+    else
+        v50 = math.ceil(v49);
+    end;
+
+    v36.MP = v50;
+    local heal = v31.heal;
+
+    if not heal then
+        local v51 = 1000 - v33 / 20 * 30;
+
+        if v51 >= 0 then
+            heal = math.floor(v51);
+        else
+            heal = math.ceil(v51);
+        end;
+    end;
+
+    v36.heal = heal;
+    local math_ceil_ret2 = math.ceil(math_ceil_ret / 50);
+    local v52;
+
+    if math_ceil_ret2 >= 0 then
+        v52 = math.floor(math_ceil_ret2);
+    else
+        v52 = math.ceil(math_ceil_ret2);
+    end;
+
+    v36.xp = v52;
+    v36.cost = v31.worth or math_ceil_ret;
+    v36.lesson = math_ceil_ret;
+
+    return v36;
+end;
+
+function u1.plainName(p53: string) -- Line: 158
+    if string.sub(p53, 1, 6) == "shiny " then
+        return string.sub(p53, 7), true;
+    end;
+
+    return p53, false;
+end;
+
+function u1.flat(p54: table?) -- Line: 170
+    local v55 = {};
+
+    for _, v in p54 or {} do
+        for _, v2 in v do
+            table.insert(v55, v2);
+        end;
+    end;
+
+    return v55;
+end;
+
+function u1.waterTiles(p56: number, p57: table, p58: table) -- Line: 184
+    -- upvalues: u1 (copy)
+    local v59 = p56;
+    local v60 = {};
+
+    while p56 < #p58 do
+        if p58[p56 + 1] ~= 255 and (p58[p56 - v59 + 1] ~= 255 and p56 < #p57) then
+            local v61 = p57[p56 + 1];
+
+            if not (u1.MOSTLY_SOLID[v61] or u1.HIDES_WATER[v61]) then
+                local v62 = {};
+                local v63 = p56 % v59 * u1.TILE;
+                local v64 = p56 / v59;
+                local v65;
+
+                if v64 >= 0 then
+                    v65 = math.floor(v64);
+                else
+                    v65 = math.ceil(v64);
+                end;
+
+                v62[1], v62[2] = v63, v65 * u1.TILE;
+                table.insert(v60, v62);
+            end;
+        end;
+
+        p56 = p56 + 1;
+    end;
+
+    return v60;
+end;
+
+local function byRowThenColumn(p66: table, p67: table) -- Line: 200
+    if p66[2] == p67[2] then
+        return p66[1] < p67[1];
+    end;
+
+    return p66[2] < p67[2];
+end;
+
+function u1.bodies(p68: number, p69: table, p70: table) -- Line: 209
+    -- upvalues: u1 (copy), byRowThenColumn (copy)
+    local v71 = u1.waterTiles(p68, p69, p70);
+
+    local function key(p72: table) -- Line: 211
+        return p72[1] .. "," .. p72[2];
+    end;
+
+    local v73 = {};
+
+    for _, v in v71 do
+        v73[v[1] .. "," .. v[2]] = v;
+    end;
+
+    table.sort(v71, byRowThenColumn);
+    local TILE = u1.TILE;
+    local v74 = {};
+    local v75 = {};
+
+    for _, v in v71 do
+        if not v74[v[1] .. "," .. v[2]] then
+            v74[v[1] .. "," .. v[2]] = true;
+            local v76 = { v };
+            local v77 = {};
+
+            while #v76 > 0 do
+                local table_remove_ret = table.remove(v76, 1);
+                table.insert(v77, table_remove_ret);
+
+                for _, v2 in {
+                    { table_remove_ret[1] - TILE, table_remove_ret[2] },
+                    { table_remove_ret[1] + TILE, table_remove_ret[2] },
+                    { table_remove_ret[1], table_remove_ret[2] - TILE },
+                    { table_remove_ret[1], table_remove_ret[2] + TILE }
+                } do
+                    local v78 = v2[1] .. "," .. v2[2];
+
+                    if v73[v78] ~= nil and not v74[v78] then
+                        v74[v78] = true;
+                        table.insert(v76, v73[v78]);
+                    end;
+                end;
+            end;
+
+            table.sort(v77, byRowThenColumn);
+            table.insert(v75, v77);
+        end;
+    end;
+
+    return v75;
+end;
+
+function u1.themeMix(p79: number, p80: table) -- Line: 250
+    -- upvalues: u1 (copy)
+    local table_clone_ret = table.clone(u1.BY_THEME[p79] or {});
+
+    for _, v in u1.EVERYWHERE do
+        if not table.find(table_clone_ret, v) then
+            table.insert(table_clone_ret, v);
+        end;
+    end;
+
+    return u1.mixOf(table_clone_ret, p80);
+end;
+
+function u1.mixOf(p81: table, p82: table) -- Line: 260
+    -- upvalues: u1 (copy)
+    local v83 = {};
+    local v84 = 0;
+
+    for _, v in p81 do
+        local v85 = u1.fishKind(p82, v);
+
+        if v85 then
+            table.insert(v83, v85);
+            local v86 = v84 + math.max(1, v85.rarity);
+
+            if v86 >= 0 then
+                v84 = math.floor(v86);
+            else
+                v84 = math.ceil(v86);
+            end;
+        end;
+    end;
+
+    local v87 = 0;
+    local v88 = {};
+    local v89 = nil;
+
+    for _, v in v83 do
+        local v90 = {
+            type = v.name
+        };
+        local v91 = math.max(1, v.rarity) * 10000 / v84 + 0.5;
+        v90.percent = math.floor(v91) / 100;
+        v87 = v87 + v90.percent;
+        table.insert(v88, v90);
+
+        if v89 == nil or v90.percent > v89.percent then
+            v89 = v90;
+        end;
+    end;
+
+    if v89 then
+        v89.percent = v89.percent + (100 - v87);
+    end;
+
+    table.sort(v88, function(p92, p93) -- Line: 284
+        if p92.percent == p93.percent then
+            return p92.type < p93.type;
+        end;
+
+        return p92.percent > p93.percent;
+    end);
+
+    return v88;
+end;
+
+function u1.kindAt(p94: table, p95: number) -- Line: 294
+    for _, v in p94 do
+        p95 = p95 - v.percent;
+
+        if p95 < 0 then
+            return v.type;
+        end;
+    end;
+
+    if #p94 > 0 then
+        return p94[#p94].type;
+    end;
+
+    return nil;
+end;
+
+function u1.rollKind(p96: table, p97: function) -- Line: 305
+    -- upvalues: u1 (copy)
+    return u1.kindAt(p96, p97() * 100);
+end;
+
+function u1.planFor(p98: table, p99: table) -- Line: 313
+    -- upvalues: u1 (copy)
+    local v100 = p98.tiles or {};
+    local v101 = u1.flat(v100.layers_0);
+    local v102 = u1.flat(v100.layers_1);
+    local v103 = u1.themeMix(tonumber(p98.theme) or 0, p99);
+    local v104 = {};
+
+    if #v103 == 0 then
+        return v104;
+    end;
+
+    for _, v in u1.bodies(tonumber(p98.width) or 0, v101, v102) do
+        local v105 = #v / 3;
+        local v106;
+
+        if v105 >= 0 then
+            v106 = math.floor(v105);
+        else
+            v106 = math.ceil(v105);
+        end;
+
+        local math_min_ret = math.min(12, v106);
+        local math_max_ret = math.max(1, math_min_ret);
+        local v107 = v;
+
+        for i = 0, math_max_ret - 1 do
+            local v108 = (i * 2 + 1) * #v107 / (math_max_ret * 2);
+            local v109;
+
+            if v108 >= 0 then
+                v109 = math.floor(v108);
+            else
+                v109 = math.ceil(v108);
+            end;
+
+            local v110 = v107[v109 + 1];
+            table.insert(v104, {
+                x = v110[1],
+                y = v110[2],
+                mix = v103
+            });
+            local _ = i;
+        end;
+    end;
+
+    return v104;
+end;
+
+function u1.fishIn(p111: number) -- Line: 339
+    if p111 <= 1 then
+        return 2;
+    end;
+
+    local math_floor_ret = math.floor(p111 / 2);
+
+    return math.clamp(math_floor_ret, 3, 12);
+end;
+
+function u1.fishPlan(p112: table, p113: table, p114: table) -- Line: 342
+    -- upvalues: u1 (copy)
+    local v115 = p112.tiles or {};
+    local v116 = u1.flat(v115.layers_0);
+    local v117 = u1.flat(v115.layers_1);
+    local v118 = tonumber(p112.width) or 0;
+    local u119 = u1.mixOf(p114, p113);
+    local u120 = {};
+
+    if #u119 == 0 or v118 == 0 then
+        return u120;
+    end;
+
+    local TILE = u1.TILE;
+    local u121 = {};
+
+    local function put(p122: table) -- Line: 353
+        -- upvalues: u120 (copy), u119 (copy), u1 (ref), u121 (copy)
+        local v123 = #p122 / 3;
+        local v124;
+
+        if v123 >= 0 then
+            v124 = math.floor(v123);
+        else
+            v124 = math.ceil(v123);
+        end;
+
+        local math_min_ret = math.min(12, v124);
+        local math_max_ret = math.max(1, math_min_ret);
+        local v125 = {};
+
+        for i = 0, math_max_ret - 1 do
+            local v126 = (i * 2 + 1) * #p122 / (math_max_ret * 2);
+            local v127;
+
+            if v126 >= 0 then
+                v127 = math.floor(v126);
+            else
+                v127 = math.ceil(v126);
+            end;
+
+            local v128 = p122[v127 + 1];
+            v125[v128] = true;
+            table.insert(u120, {
+                x = v128[1],
+                y = v128[2],
+                mix = u119
+            });
+            local _ = i;
+        end;
+
+        local v129 = {};
+
+        for _, v in p122 do
+            if not v125[v] then
+                table.insert(v129, v);
+            end;
+        end;
+
+        if #v129 <= 0 then
+            v129 = p122;
+        end;
+
+        local v130 = u1.fishIn(#p122) - math_max_ret;
+
+        for i = 0, v130 - 1 do
+            local v131 = (i * 2 + 1) * #v129 / (2 * v130);
+            local v132;
+
+            if v131 >= 0 then
+                v132 = math.floor(v131);
+            else
+                v132 = math.ceil(v131);
+            end;
+
+            table.insert(u121, v129[v132 + 1]);
+            local _ = i;
+        end;
+    end;
+
+    local v133 = {};
+
+    for _, v in u1.bodies(v118, v116, v117) do
+        put(v);
+
+        for _, v2 in v do
+            v133[v2[1] .. "," .. v2[2]] = true;
+        end;
+    end;
+
+    local u134 = {};
+    local u135 = false;
+
+    local function close() -- Line: 383
+        -- upvalues: u134 (ref), u135 (ref), put (copy)
+        if #u134 > 0 and not u135 then
+            put(u134);
+        end;
+
+        u134 = {};
+        u135 = false;
+    end;
+
+    for i = 0, #v117 - 1 do
+        local v136 = i % v118;
+
+        if v136 == 0 then
+            if #u134 > 0 and not u135 then
+                put(u134);
+            end;
+
+            u134 = {};
+            u135 = false;
+        end;
+
+        local v137 = v116[i + 1];
+        local v138;
+
+        if u1.SURFACE[v117[i + 1]] and (i < v118 and true or v117[i - v118 + 1] == 255) and (v137 and not (u1.MOSTLY_SOLID[v137] or u1.HIDES_WATER[v137])) then
+            local v139 = v136 * TILE;
+            local v140 = i / v118;
+            local v141;
+
+            if v140 >= 0 then
+                v141 = math.floor(v140);
+            else
+                v141 = math.ceil(v140);
+            end;
+
+            local v142 = v141 * TILE;
+            table.insert(u134, { v139, v142 });
+            u135 = u135 or v133[v139 .. "," .. v142 + TILE] == true;
+            v138 = i;
+        else
+            if #u134 > 0 and not u135 then
+                put(u134);
+            end;
+
+            u134 = {};
+            u135 = false;
+            v138 = i;
+        end;
+    end;
+
+    if #u134 > 0 and not u135 then
+        put(u134);
+    end;
+
+    u134 = {};
+    u135 = false;
+
+    for _, v in u121 do
+        table.insert(u120, {
+            x = v[1],
+            y = v[2],
+            mix = u119
+        });
+    end;
+
+    return u120;
+end;
+
+function u1.slotFish(p143: number, p144: number, p145: table, p146: number, p147: table, p148: number, p149: table, p150: number?) -- Line: 413
+    -- upvalues: u1 (copy)
+    if p147[u1.slotKey(p143, p144, p146)] then
+        return nil, false;
+    end;
+
+    local bit32_bxor_ret = bit32.bxor(p143, p150 or 0);
+    local v151 = u1.kindAt(p145.mix, u1.fraction(bit32_bxor_ret, p144, p146, 1) * 100);
+
+    if v151 == nil or u1.fishKind(p149, v151) == nil then
+        return nil, false;
+    end;
+
+    return v151, u1.fraction(bit32_bxor_ret, p144, p146, 2) < p148 / u1.SHINY_ODDS;
+end;
+
+function u1.slotKey(p152: number, p153: number, p154: number) -- Line: 426
+    return p152 .. ":" .. p153 .. ":" .. p154;
+end;
+
+function u1.waterBelow(p155: number, p156: table, p157: table, p158: number, p159: number) -- Line: 432
+    -- upvalues: u1 (copy)
+    local v160 = p158 - 23 + 27;
+    local v161;
+
+    if v160 >= 0 then
+        v161 = math.floor(v160);
+    else
+        v161 = math.ceil(v160);
+    end;
+
+    local v162 = p159 - 36 + 42;
+    local v163;
+
+    if v162 >= 0 then
+        v163 = math.floor(v162);
+    else
+        v163 = math.ceil(v162);
+    end;
+
+    local v164 = v161 / u1.TILE;
+    local v165;
+
+    if v164 >= 0 then
+        v165 = math.floor(v164);
+    else
+        v165 = math.ceil(v164);
+    end;
+
+    if v161 < 0 or p155 <= v165 then
+        return nil;
+    end;
+
+    local v166;
+
+    if p155 > 0 then
+        local v167 = #p156 / p155;
+
+        if v167 >= 0 then
+            v166 = math.floor(v167);
+        else
+            v166 = math.ceil(v167);
+        end;
+    else
+        v166 = 0;
+    end;
+
+    local v168 = v163 / u1.TILE;
+    local v169;
+
+    if v168 >= 0 then
+        v169 = math.floor(v168);
+    else
+        v169 = math.ceil(v168);
+    end;
+
+    local math_max_ret = math.max(0, v169);
+
+    while math_max_ret < v166 do
+        local v170 = math_max_ret * p155 + v165;
+
+        if v170 < #p156 and u1.MOSTLY_SOLID[p156[v170 + 1]] then
+            return nil;
+        end;
+
+        if v170 < #p157 and p157[v170 + 1] ~= 255 then
+            return { v165 * u1.TILE, math_max_ret * u1.TILE };
+        end;
+
+        math_max_ret = math_max_ret + 1;
+    end;
+
+    return nil;
+end;
+
+function u1.levelEnd(p171: number) -- Line: 458
+    local v172 = 0;
+
+    for i = 1, p171 do
+        v172 = v172 + math.floor(i * (i * 1.1 + 50));
+        local _ = i;
+    end;
+
+    return v172;
+end;
+
+function u1.addProficiency(p173: number, p174: number, p175: number) -- Line: 466
+    -- upvalues: u1 (copy)
+    local v176 = p174 + math.max(0, p175);
+    local v177 = u1.levelEnd(p173);
+
+    if v177 <= v176 then
+        return p173 + 1, v177, true;
+    end;
+
+    return p173, v176, false;
+end;
+
+function u1.treeDamage(p178: number, p179: number) -- Line: 476
+    local math_max_ret = math.max(1, p178);
+    local v180 = ((math_max_ret - 1) * 4 + 25 + math.floor(math_max_ret * math_max_ret / 50)) * math.max(1, p179);
+
+    return math.min(5000, v180);
+end;
+
+function u1.chopFactor(p181: table?) -- Line: 482
+    if p181 then
+        p181 = p181.chopMultiplier;
+    end;
+
+    local v182 = tonumber(p181) or 1;
+    local v183;
+
+    if v182 >= 0 then
+        v183 = math.floor(v182);
+    else
+        v183 = math.ceil(v182);
+    end;
+
+    return math.max(1, v183);
+end;
+
+function u1.treeBase(p184: number, p185: number, p186: boolean) -- Line: 491
+    return p184, p185 - 21 + (p186 and 10 or 0) + 15;
+end;
+
+u1.TREE_BACK = 32;
+u1.TREE_NPC = 127;
+u1.TREE_PORTAL = 212;
+u1.TREE_SIGN = 90;
+
+function u1.treeStand(p187: number, p188: number, p189: boolean, p190: number, p191: table?, p192: table?) -- Line: 501
+    -- upvalues: u1 (copy)
+    if p189 then
+        for _, v in p191 or {} do
+            if math.abs(v.x - p187) < p190 / 2 + 25 and math.abs(v.y + u1.TREE_NPC - p188) < 60 then
+                return false, p188 - u1.TREE_BACK;
+            end;
+        end;
+
+        for _, v in p192 or {} do
+            if math.abs(v.x + 82 - p187) < p190 / 2 + u1.TREE_SIGN and math.abs(v.y + u1.TREE_PORTAL - p188) < 60 then
+                return false, p188 - u1.TREE_BACK;
+            end;
+        end;
+    end;
+
+    return p189, p188;
+end;
+
+function u1.treeRect(p193: number, p194: number, p195: boolean, p196: number, p197: number) -- Line: 518
+    -- upvalues: u1 (copy)
+    local v198, v199 = u1.treeBase(p193, p194, p195);
+
+    return {
+        x = v198 - p196 / 6,
+        y = v199 - (p197 - 15),
+        w = p196 / 3,
+        h = p197
+    };
+end;
+
+function u1.lastNonDirKey(p200: table) -- Line: 525
+    for i = #p200, 1, -1 do
+        local code = p200[i].code;
+
+        if code ~= "left" and (code ~= "right" and (code ~= "up" and code ~= "down")) then
+            return code;
+        end;
+
+        local _ = i;
+    end;
+
+    return "space";
+end;
+
+function u1.swimmable(p201: function, p202: number, p203: number) -- Line: 545
+    local math_floor_ret = math.floor(p202);
+    local math_floor_ret2 = math.floor(p203);
+    local v204 = p201("water", math_floor_ret, math_floor_ret2) and not p201("main", math_floor_ret, math_floor_ret2);
+
+    return v204;
+end;
+
+function u1.openWater(p205: function, p206: number, p207: number) -- Line: 552
+    local math_floor_ret = math.floor(p206 - 25);
+    local math_floor_ret2 = math.floor(p207 - 25);
+    local v208 = p205("water", math_floor_ret, math_floor_ret2) and not p205("main", math_floor_ret, math_floor_ret2);
+
+    if v208 then
+        local math_floor_ret3 = math.floor(p206 + 25);
+        local math_floor_ret4 = math.floor(p207 - 25);
+        v208 = p205("water", math_floor_ret3, math_floor_ret4) and not p205("main", math_floor_ret3, math_floor_ret4);
+
+        if v208 then
+            local math_floor_ret5 = math.floor(p206 - 25);
+            local math_floor_ret6 = math.floor(p207 + 25);
+            v208 = p205("water", math_floor_ret5, math_floor_ret6) and not p205("main", math_floor_ret5, math_floor_ret6);
+        end;
+    end;
+
+    return v208;
+end;
+
+local function ranOne(p209: function) -- Line: 556
+    return p209() < 0.5 and -1 or 1;
+end;
+
+local function rotTo(p210: number, p211: number, p212: number, p213: number) -- Line: 561
+    local math_atan2_ret = math.atan2(p212 - p213, p210 - p211);
+
+    return math.deg(math_atan2_ret);
+end;
+
+function u1.newFish(p214: number, p215: number, p216: function, p217: function) -- Line: 567
+    -- upvalues: u1 (copy)
+    local v218 = 2;
+    local v219 = (0.5 + p217() * v218) * (p217() < 0.5 and -1 or 1);
+    local v220 = (0.1 + p217() * (v218 / 2)) * (p217() < 0.5 and -1 or 1);
+    local v221 = math.abs(v219) + math.abs(v220);
+    local v222 = p215;
+    local v223 = p214;
+    local v224 = 0;
+    local v225 = false;
+
+    while v224 < 30 and not v225 do
+        v223 = p214 + p217() * 165;
+        p215 = v222 + p217() * 165;
+        v225 = u1.openWater(p216, v223, p215);
+        v224 = v224 + 1;
+    end;
+
+    if not v225 then
+        local v226 = (1 / 0);
+
+        for i = -330, 495, 15 do
+            local v227 = i;
+
+            for i2 = -330, 495, 15 do
+                local v228 = (i2 - 82) * (i2 - 82) + (v227 - 82) * (v227 - 82);
+                local v229;
+
+                if v228 < v226 and u1.openWater(p216, p214 + i2, v222 + v227) then
+                    v223 = p214 + i2;
+                    p215 = v222 + v227;
+                    v229 = i2;
+                    v226 = v228;
+                else
+                    v229 = i2;
+                end;
+            end;
+        end;
+    end;
+
+    local v230 = {
+        counter = 0,
+        scaring = 0,
+        tweenFrom = nil,
+        tweenTo = nil,
+        tweenLeft = 0,
+        withinBait = false,
+        x = v223,
+        y = p215,
+        velX = v219,
+        velY = v220,
+        originalVelX = v219,
+        moveSpeed = v221
+    };
+    local math_atan2_ret = math.atan2(p215 - (p215 + v220), v223 - (v223 + v219));
+    v230.rotation = math.deg(math_atan2_ret);
+    v230.flip = v219 > 0;
+
+    return v230;
+end;
+
+local function scare(p231: table, p232: number, p233: number) -- Line: 602
+    -- upvalues: u1 (copy)
+    local v234;
+
+    if p232 >= 0 then
+        v234 = math.floor(p232);
+    else
+        v234 = math.ceil(p232);
+    end;
+
+    local x = p231.x;
+    local v235;
+
+    if x >= 0 then
+        v235 = math.floor(x);
+    else
+        v235 = math.ceil(x);
+    end;
+
+    local v236 = v234 - v235;
+    local v237;
+
+    if p233 >= 0 then
+        v237 = math.floor(p233);
+    else
+        v237 = math.ceil(p233);
+    end;
+
+    local y = p231.y;
+    local v238;
+
+    if y >= 0 then
+        v238 = math.floor(y);
+    else
+        v238 = math.ceil(y);
+    end;
+
+    local v239 = v237 - v238;
+
+    if math.sqrt(v236 * v236 + v239 * v239) >= u1.SCARE_DISTANCE then
+        return;
+    end;
+
+    p231.velX = p231.originalVelX;
+    local x2 = p231.x;
+    local v240;
+
+    if p232 >= 0 then
+        v240 = math.floor(p232);
+    else
+        v240 = math.ceil(p232);
+    end;
+
+    if v240 < x2 and p231.velX < 0 then
+        p231.velX = p231.velX * -1;
+        p231.originalVelX = p231.originalVelX * -1;
+    else
+        local x3 = p231.x;
+        local v241;
+
+        if p232 >= 0 then
+            v241 = math.floor(p232);
+        else
+            v241 = math.ceil(p232);
+        end;
+
+        if x3 < v241 and p231.velX > 0 then
+            p231.velX = p231.velX * -1;
+            p231.originalVelX = p231.originalVelX * -1;
+        end;
+    end;
+
+    p231.scaring = u1.SCARE_FRAMES;
+    p231.tweenFrom = p231.velX * 3 + (p231.velX < 0 and -1 or 1);
+    p231.tweenTo = p231.velX;
+    p231.tweenLeft = u1.SCARE_FRAMES;
+    p231.velX = p231.tweenFrom;
+end;
+
+function u1.stepFish(p242: table, p243: function, p244: table, p245: table, p246: function) -- Line: 627
+    -- upvalues: u1 (copy), scare (copy)
+    p242.counter = p242.counter + 1;
+
+    if p242.tweenLeft > 0 and (p242.tweenFrom and p242.tweenTo) then
+        p242.tweenLeft = p242.tweenLeft - 1;
+        p242.velX = p242.tweenFrom + (p242.tweenTo - p242.tweenFrom) * (1 - p242.tweenLeft / u1.SCARE_FRAMES);
+
+        if p242.tweenLeft <= 0 then
+            p242.tweenFrom = nil;
+            p242.tweenTo = nil;
+        end;
+    end;
+
+    if p242.scaring > 0 then
+        p242.scaring = p242.scaring - 1;
+    else
+        for _, v in p244 do
+            if v.inWater and (v.moving and v.counter % 30 == 0) then
+                scare(p242, v.x, v.y);
+            end;
+        end;
+    end;
+
+    if p242.counter % 5 == 0 then
+        local v247 = p242.y - 25;
+        local math_floor_ret = math.floor(p242.x - 25);
+        local math_floor_ret2 = math.floor(v247);
+        local v248 = p243("water", math_floor_ret, math_floor_ret2) and not p243("main", math_floor_ret, math_floor_ret2);
+
+        if v248 or p242.velX >= 0 then
+            local v249 = p242.y - 25;
+            local math_floor_ret3 = math.floor(p242.x + 25);
+            local math_floor_ret4 = math.floor(v249);
+            local v250 = p243("water", math_floor_ret3, math_floor_ret4) and not p243("main", math_floor_ret3, math_floor_ret4);
+
+            if not v250 and p242.velX > 0 then
+                p242.velX = p242.velX * -1;
+                p242.tweenLeft = 0;
+                p242.tweenFrom = nil;
+                p242.tweenTo = nil;
+                p242.originalVelX = p242.originalVelX * -1;
+                p242.velX = p242.originalVelX;
+            end;
+        else
+            p242.velX = p242.velX * -1;
+            p242.tweenLeft = 0;
+            p242.tweenFrom = nil;
+            p242.tweenTo = nil;
+            p242.originalVelX = p242.originalVelX * -1;
+            p242.velX = p242.originalVelX;
+        end;
+
+        local v251 = p242.y - 85;
+        local math_floor_ret3 = math.floor(p242.x - 25);
+        local math_floor_ret4 = math.floor(v251);
+        local v252 = p243("water", math_floor_ret3, math_floor_ret4) and not p243("main", math_floor_ret3, math_floor_ret4);
+
+        if v252 or p242.velY >= 0 then
+            local v253 = p242.y + 25;
+            local math_floor_ret5 = math.floor(p242.x - 25);
+            local math_floor_ret6 = math.floor(v253);
+            local v254 = p243("water", math_floor_ret5, math_floor_ret6) and not p243("main", math_floor_ret5, math_floor_ret6);
+
+            if not v254 and p242.velY > 0 then
+                p242.velY = p242.velY * -1;
+            end;
+        else
+            p242.velY = p242.velY * -1;
+        end;
+    end;
+
+    p242.withinBait = false;
+    local v255 = nil;
+
+    if p242.scaring <= 0 then
+        for i, v in p245 do
+            local x = v.x;
+            local v256;
+
+            if x >= 0 then
+                v256 = math.floor(x);
+            else
+                v256 = math.ceil(x);
+            end;
+
+            local x2 = p242.x;
+            local v257;
+
+            if x2 >= 0 then
+                v257 = math.floor(x2);
+            else
+                v257 = math.ceil(x2);
+            end;
+
+            local v258 = v256 - v257;
+            local y = v.y;
+            local v259;
+
+            if y >= 0 then
+                v259 = math.floor(y);
+            else
+                v259 = math.ceil(y);
+            end;
+
+            local y2 = p242.y;
+            local v260;
+
+            if y2 >= 0 then
+                v260 = math.floor(y2);
+            else
+                v260 = math.ceil(y2);
+            end;
+
+            local v261 = v259 - v260;
+
+            if v.ready and math.sqrt(v258 * v258 + v261 * v261) < v.radius then
+                local math_atan2_ret = math.atan2(p242.y - v.y, p242.x - v.x);
+                p242.rotation = math.deg(math_atan2_ret);
+
+                if math.abs(v.x - p242.x) > u1.BAIT_NEAR then
+                    local v262;
+
+                    if p242.x < v.x then
+                        v262 = p242.moveSpeed;
+                    else
+                        v262 = -p242.moveSpeed;
+                    end;
+
+                    p242.x = p242.x + v262;
+                end;
+
+                if math.abs(p242.y - v.y) > u1.BAIT_NEAR then
+                    local v263;
+
+                    if p242.y < v.y then
+                        v263 = p242.moveSpeed;
+                    else
+                        v263 = -p242.moveSpeed;
+                    end;
+
+                    p242.y = p242.y + v263 * 0.75;
+                end;
+
+                p242.withinBait = true;
+
+                if p246() > 1 - u1.BITE_CHANCE then
+                    v255 = i;
+                end;
+
+                break;
+            end;
+        end;
+    end;
+
+    if not p242.withinBait then
+        p242.x = p242.x + p242.velX;
+        p242.y = p242.y + p242.velY;
+        local math_atan2_ret = math.atan2(p242.y - (p242.y + p242.velY), p242.x - (p242.x + p242.velX));
+        p242.rotation = math.deg(math_atan2_ret);
+        p242.flip = p242.velX > 0;
+    end;
+
+    return v255;
+end;
+
+function u1.swimFish(p264: table, p265: function, p266: table, p267: table, p268: function) -- Line: 691
+    -- upvalues: u1 (copy)
+    local x = p264.x;
+    local y = p264.y;
+    local v269 = u1.stepFish(p264, p265, p266, p267, p268);
+    local y2 = p264.y;
+    local math_floor_ret = math.floor(p264.x);
+    local math_floor_ret2 = math.floor(y2);
+    local v270 = p265("water", math_floor_ret, math_floor_ret2) and not p265("main", math_floor_ret, math_floor_ret2);
+
+    if not v270 then
+        local math_floor_ret3 = math.floor(x);
+        local math_floor_ret4 = math.floor(y);
+        local v271 = p265("water", math_floor_ret3, math_floor_ret4) and not p265("main", math_floor_ret3, math_floor_ret4);
+
+        if v271 then
+            p264.x = x;
+            p264.y = y;
+
+            if not p264.withinBait then
+                local v272 = -p264.velY;
+                local v273 = -p264.originalVelX;
+                p264.velX = -p264.velX;
+                p264.velY = v272;
+                p264.originalVelX = v273;
+                p264.tweenLeft = 0;
+                p264.tweenFrom = nil;
+                p264.tweenTo = nil;
+            end;
+        end;
+    end;
+
+    return v269;
+end;
+
+function u1.lure(p274: table, p275: table, p276: number, p277: number, p278: function) -- Line: 710
+    if p274.scaring > 0 or (p274.withinBait or p274.counter % 30 ~= 0) then
+        return false;
+    end;
+
+    for _, v in p275 do
+        local v279 = v.x - p274.x;
+        local v280 = v.y - p274.y;
+        local math_sqrt_ret = math.sqrt(v279 * v279 + v280 * v280);
+
+        if v.ready and (math_sqrt_ret > 1 and math_sqrt_ret < v.radius * p276) then
+            if p277 <= p278() then
+                return false;
+            end;
+
+            p274.tweenLeft = 0;
+            p274.tweenFrom = nil;
+            p274.tweenTo = nil;
+            local v281 = math.abs(v279) / math_sqrt_ret * p274.moveSpeed * 0.8;
+            p274.velX = (v279 < 0 and -1 or 1) * math.max(0.5, v281);
+            local v282 = math.abs(v280) / math_sqrt_ret * p274.moveSpeed * 0.8;
+            p274.velY = (v280 < 0 and -1 or 1) * math.max(0.1, v282);
+            p274.originalVelX = p274.velX;
+
+            return true;
+        end;
+    end;
+
+    return false;
+end;
+
+function u1.checkSpot(p283: function, p284: number, p285: number) -- Line: 732
+    local v286;
+
+    if p284 >= 0 then
+        v286 = math.floor(p284);
+    else
+        v286 = math.ceil(p284);
+    end;
+
+    local v287;
+
+    if p285 >= 0 then
+        v287 = math.floor(p285);
+    else
+        v287 = math.ceil(p285);
+    end;
+
+    return p283("water", v286, v287);
+end;
+
+return u1;
